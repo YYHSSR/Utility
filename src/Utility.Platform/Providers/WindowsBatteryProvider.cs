@@ -9,6 +9,7 @@ namespace Utility.Platform.Providers;
 public sealed class WindowsBatteryProvider : IBatteryProvider
 {
     private readonly Lazy<bool> _canChangePolicy = new(() => new LenovoWmiProvider().IsKnown83JJFirmware());
+    private readonly ElevatedWorkerClient _elevated = new();
 
     public Task<BatteryStatusSnapshot> ReadStatusAsync(CancellationToken ct = default)
     {
@@ -93,7 +94,26 @@ public sealed class WindowsBatteryProvider : IBatteryProvider
         }, ct);
     }
 
-    public Task<OperationResult<BatteryChargeMode>> SetConservationModeAsync(bool enabled, CancellationToken ct = default) =>
+    public async Task<OperationResult<BatteryChargeMode>> SetConservationModeAsync(bool enabled, CancellationToken ct = default)
+    {
+        var result = await SetConservationModeDirectAsync(enabled, ct).ConfigureAwait(false);
+        if (result.ErrorCode != "ACCESS_DENIED" || LenovoWmiProvider.IsProcessElevated())
+            return result;
+
+        var response = await _elevated.ExecuteRequestAsync(new ElevatedRequest
+        {
+            AuthToken = string.Empty,
+            Operation = ElevatedOperation.SetBatteryConservation,
+            BatteryConservationEnabled = enabled
+        }, ct).ConfigureAwait(false);
+        if (response.WasCancelled)
+            return OperationResult<BatteryChargeMode>.Cancelled();
+        return response.Success && response.BatteryChargeMode is { } mode
+            ? OperationResult<BatteryChargeMode>.Ok(mode)
+            : OperationResult<BatteryChargeMode>.Fail(response.ErrorCode ?? "BATTERY_WRITE_FAILED", response.Message ?? string.Empty);
+    }
+
+    public Task<OperationResult<BatteryChargeMode>> SetConservationModeDirectAsync(bool enabled, CancellationToken ct = default) =>
         Task.Run(() => _canChangePolicy.Value
             ? LenovoWmiProvider.Run83JJWrite(() => EnergyDrvInterop.SetConservationMode83JJ(enabled))
             : OperationResult<BatteryChargeMode>.Fail("BATTERY_UNSUPPORTED", "Charging control requires Lenovo 83JJ / PTCN18WW."), ct);

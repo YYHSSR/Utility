@@ -9,7 +9,7 @@ public sealed class LenovoDriverUpdatesViewModel : ViewModelBase
     private readonly LenovoDriverUpdates _updates = new();
     private LenovoDriverUpdate? _selected;
     private IReadOnlyList<LenovoDriverUpdate> _available = [];
-    private string _status = Loc.Get("DriverCatalogHint");
+    private string _status = string.Empty;
     private string _statusTone = "info";
     private bool _busy;
     private bool _hasPendingCleanup;
@@ -27,7 +27,7 @@ public sealed class LenovoDriverUpdatesViewModel : ViewModelBase
     public AsyncRelayCommand CleanupCommand { get; }
     public IReadOnlyList<LenovoDriverUpdate> Available { get => _available; private set => SetField(ref _available, value); }
     public string Status { get => _status; private set => SetField(ref _status, value); }
-    /// <summary>Look of the status bar: "info" (hint), "busy" (working), "ok" (done), "warn" (needs attention).</summary>
+    /// <summary>Look of the status bar: "info", "busy", "ok", or "warn".</summary>
     public string StatusTone { get => _statusTone; private set => SetField(ref _statusTone, value); }
 
     private void SetStatus(string tone, string text)

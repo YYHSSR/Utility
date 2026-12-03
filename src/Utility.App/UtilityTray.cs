@@ -172,19 +172,25 @@ internal sealed class UtilityTray : IDisposable
         _glyphFont.Dispose();
     }
 
-    /// <summary>Light menu matching the app: white surface, soft rounded highlight, thin separators.</summary>
+    /// <summary>Light menu matching the app: white surface, soft rounded highlight, blue accent.</summary>
     private sealed class TrayRenderer : Forms.ToolStripProfessionalRenderer
     {
         public static readonly Color Surface = Color.White;
-        public static readonly Color Hover = Color.FromArgb(0xEA, 0xF0, 0xFF);
-        public static readonly Color Border = Color.FromArgb(0xD4, 0xDA, 0xE4);
-        public static readonly Color Separator = Color.FromArgb(0xE5, 0xE9, 0xF0);
-        public static readonly Color Text = Color.FromArgb(0x1B, 0x21, 0x30);
-        public static readonly Color MutedText = Color.FromArgb(0x5F, 0x69, 0x7B);
-        public static readonly Color DisabledText = Color.FromArgb(0xAA, 0xB1, 0xBE);
-        public static readonly Color IconColor = Color.FromArgb(0x2F, 0x6B, 0xFF);
+        public static readonly Color Hover = Color.FromArgb(0xEF, 0xF4, 0xFF);
+        public static readonly Color Border = Color.FromArgb(0xDA, 0xDD, 0xE3);
+        public static readonly Color Separator = Color.FromArgb(0xE6, 0xE8, 0xEC);
+        public static readonly Color Text = Color.FromArgb(0x0F, 0x17, 0x2A);
+        public static readonly Color MutedText = Color.FromArgb(0x47, 0x55, 0x69);
+        public static readonly Color DisabledText = Color.FromArgb(0x8F, 0x99, 0xA8);
+        public static readonly Color IconColor = Color.FromArgb(0x25, 0x63, 0xEB);
 
         public TrayRenderer() : base(new Palette()) => RoundedEdges = false;
+
+        protected override void OnRenderArrow(Forms.ToolStripArrowRenderEventArgs e)
+        {
+            e.ArrowColor = e.Item?.Enabled == false ? DisabledText : MutedText;
+            base.OnRenderArrow(e);
+        }
 
         protected override void OnRenderToolStripBackground(Forms.ToolStripRenderEventArgs e) =>
             e.Graphics.Clear(Surface);
@@ -197,7 +203,7 @@ internal sealed class UtilityTray : IDisposable
 
         protected override void OnRenderImageMargin(Forms.ToolStripRenderEventArgs e)
         {
-            // No grey gutter: the icon column shares the white surface.
+            // No separate gutter: the icon column shares the menu surface.
         }
 
         protected override void OnRenderMenuItemBackground(Forms.ToolStripItemRenderEventArgs e)

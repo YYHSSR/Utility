@@ -99,6 +99,25 @@ public sealed class LocalizedEnumConverter : IValueConverter
         Binding.DoNothing;
 }
 
+/// <summary>
+/// Visible when the first two bound values differ as trimmed text (e.g. a draft against its reference value),
+/// so edited rows can carry a "changed" marker. Multi-binding, one-way only.
+/// </summary>
+public sealed class DiffersToVisibilityConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (values.Length < 2)
+            return Visibility.Collapsed;
+        var left = System.Convert.ToString(values[0], culture)?.Trim() ?? string.Empty;
+        var right = System.Convert.ToString(values[1], culture)?.Trim() ?? string.Empty;
+        return string.Equals(left, right, StringComparison.Ordinal) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Collapsed when true, visible when false.</summary>
 public sealed class InverseBoolToVisibilityConverter : IValueConverter
 {

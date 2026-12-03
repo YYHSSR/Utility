@@ -14,8 +14,14 @@ UninstallDisplayIcon={app}\Utility.exe
 SetupIconFile=..\assets\Utility.ico
 VersionInfoVersion={#AppVersion}
 VersionInfoCompany=YYHSSR
+#ifdef DirectLaunch
+OutputBaseFilename=Utility-{#AppVersion}-win-x64
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=commandline
+#else
 OutputBaseFilename=Utility-{#AppVersion}-win-x64-Setup
 PrivilegesRequired=admin
+#endif
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0.22000
@@ -45,10 +51,45 @@ Filename: "{app}\Utility.ElevatedWorker.exe"; Parameters: "--remove-installation
 [CustomMessages]
 english.FixedInstallDir=Utility requires the default installation folder under Program Files.
 chinesesimplified.FixedInstallDir=Utility 必须使用 Program Files 下的默认安装目录。
+#ifdef DirectLaunch
+english.PreviewNeedsStandardUser=Open this file normally to try Utility, or use /ALLUSERS to install it.
+chinesesimplified.PreviewNeedsStandardUser=请直接打开此文件试用 Utility，或使用 /ALLUSERS 安装。
+english.PreviewLaunchFailed=Could not start Utility (Windows error %1).
+chinesesimplified.PreviewLaunchFailed=无法启动 Utility（Windows 错误 %1）。
+#endif
 
 [Code]
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+
+#ifdef DirectLaunch
+function InitializeSetup: Boolean;
+var
+  Payload, Parameters, DiagnosticsPath: String;
+  ExitCode: Integer;
+begin
+  Result := IsAdminInstallMode;
+  if Result then
+    Exit;
+
+  if IsAdmin then
+  begin
+    SuppressibleMsgBox(CustomMessage('PreviewNeedsStandardUser'), mbError, MB_OK, IDOK);
+    Exit;
+  end;
+
+  ExtractTemporaryFiles('{app}\*');
+  Payload := ExpandConstant('{tmp}\') + '{app}';
+  DiagnosticsPath := ExpandConstant('{param:UtilityDiagnostics|}');
+  Parameters := '';
+  if DiagnosticsPath <> '' then
+    Parameters := '--diagnostics-export ' + AddQuotes(DiagnosticsPath);
+  if not Exec(Payload + '\Utility.exe', Parameters, Payload, SW_SHOWNORMAL, ewWaitUntilTerminated, ExitCode) then
+    SuppressibleMsgBox(FmtMessage(CustomMessage('PreviewLaunchFailed'), [IntToStr(ExitCode)]), mbError, MB_OK, IDOK)
+  else
+    Log('Utility direct launch exit code: ' + IntToStr(ExitCode));
+end;
+#endif
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin

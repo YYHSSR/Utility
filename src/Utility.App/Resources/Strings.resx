@@ -79,7 +79,6 @@
   <data name="DriverPreviousCleaned" xml:space="preserve"><value>Removed {0} old driver packages; {1} can be removed after a restart.</value></data>
   <data name="DriverCurrentVersion" xml:space="preserve"><value>Current version</value></data>
   <data name="DriverNewVersion" xml:space="preserve"><value>Lenovo version</value></data>
-  <data name="DriverCatalogHint" xml:space="preserve"><value>Click "Check for updates" to compare this PC's drivers with Lenovo's official 83JJ catalog.</value></data>
   <data name="DriverCheckingCatalog" xml:space="preserve"><value>Checking for updates: fetching the Lenovo driver list and comparing it with this PC…</value></data>
   <data name="DriverCatalogResult" xml:space="preserve"><value>Found {1} driver updates (checked {0} drivers). Select one and click "Install selected update".</value></data>
   <data name="DriverCatalogPartial" xml:space="preserve"><value>{0} catalog entries could not be read. Try again later.</value></data>
@@ -113,7 +112,6 @@
   <data name="ProfileDailyName" xml:space="preserve"><value>Daily</value></data>
   <data name="ProfileGamingName" xml:space="preserve"><value>Gaming</value></data>
   <data name="MsgPendingFanCapture" xml:space="preserve"><value>No firmware fan curve has been saved for this profile.</value></data>
-  <data name="MsgAcOnline" xml:space="preserve"><value>Power connected</value></data>
   <data name="MsgOnBattery" xml:space="preserve"><value>On Battery</value></data>
   <data name="MsgVerifiedOnTarget" xml:space="preserve"><value>Verified</value></data>
   <data name="MsgPendingProbe" xml:space="preserve"><value>Pending elevated WMI verification</value></data>
@@ -147,10 +145,8 @@
   <data name="TipMaximize" xml:space="preserve"><value>Maximize</value></data>
   <data name="TipRestore" xml:space="preserve"><value>Restore</value></data>
   <data name="TipClose" xml:space="preserve"><value>Close to tray</value></data>
-  <data name="LblLastUpdated" xml:space="preserve"><value>Last sample</value></data>
   <data name="MsgRefreshedAt" xml:space="preserve"><value>All status refreshed at {0}.</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>System Overview</value></data>
-  <data name="HomeSubtitle" xml:space="preserve"><value>Live performance, battery and thermal status, with quick access to common tools.</value></data>
   <data name="BtnRefreshAll" xml:space="preserve"><value>Refresh all</value></data>
   <data name="LblCpu" xml:space="preserve"><value>CPU</value></data>
   <data name="LblGpu" xml:space="preserve"><value>GPU</value></data>
@@ -348,11 +344,10 @@
   <data name="LblNeedsAdmin" xml:space="preserve"><value>Admin required</value></data>
   <data name="LblUsed" xml:space="preserve"><value>Used</value></data>
   <data name="LblFan" xml:space="preserve"><value>Fan</value></data>
-  <data name="BtnEnableFirmwareSensors" xml:space="preserve"><value>Enable CPU monitoring</value></data>
-  <data name="TipEnableFirmwareSensors" xml:space="preserve"><value>Authorize live CPU temperature and fan RPM for this session.</value></data>
+  <data name="BtnEnableFirmwareSensors" xml:space="preserve"><value>Authorize temperature and fan readings</value></data>
   <data name="MsgSensorsAuthorized" xml:space="preserve"><value>Live CPU temperature and fan monitoring enabled.</value></data>
   <data name="MsgSensorsDenied" xml:space="preserve"><value>Administrator permission was cancelled. Select the authorization button to try again.</value></data>
-  <data name="MsgSensorsFailed" xml:space="preserve"><value>Firmware monitoring failed. {0}</value></data>
+  <data name="MsgSensorsFailed" xml:space="preserve"><value>Could not read firmware sensors. Try authorizing again.</value></data>
   <data name="GraphicsModeHybrid" xml:space="preserve"><value>Hybrid</value></data>
   <data name="GraphicsModeDgpuOnly" xml:space="preserve"><value>Discrete GPU only</value></data>
   <data name="GraphicsModeHybridIgpuOnly" xml:space="preserve"><value>Hybrid · integrated GPU only</value></data>
@@ -366,13 +361,11 @@
   <data name="BtnConservationOn" xml:space="preserve"><value>Enable conservation</value></data>
   <data name="BtnConservationOff" xml:space="preserve"><value>Resume normal charging</value></data>
   <data name="MsgGraphicsBootMismatch" xml:space="preserve"><value>The active mode after restarting does not match the requested mode ({0}).</value></data>
-  <data name="MsgSensorsEnabled" xml:space="preserve"><value>CPU monitoring enabled</value></data>
   <data name="MsgPausedInIntegratedMode" xml:space="preserve"><value>Paused in iGPU mode</value></data>
   <data name="MsgPowerLastRead" xml:space="preserve"><value>Last firmware read at {0}. {1}</value></data>
   <data name="MsgPowerLiveRead" xml:space="preserve"><value>Firmware limits read at {0}.</value></data>
   <data name="MsgPowerCustomOnly" xml:space="preserve"><value>Apply Daily or Gaming to read active custom power limits.</value></data>
   <data name="MsgBatteryConservationHelp" xml:space="preserve"><value>The firmware sets the charge limit while conservation is enabled.</value></data>
-  <data name="MsgFanLevelHelp" xml:space="preserve"><value>Read the active fan table first. Changing speed levels requires a Utility performance preset and AC power. The firmware controls temperature thresholds.</value></data>
   <data name="LblFanLevelInput" xml:space="preserve"><value>10 speed levels, comma-separated</value></data>
   <data name="BtnApplyFanLevels" xml:space="preserve"><value>Apply speed levels</value></data>
   <data name="BtnRestoreFanReference" xml:space="preserve"><value>Restore daily reference</value></data>
@@ -456,7 +449,6 @@
   <data name="LblPerformanceMode" xml:space="preserve"><value>Performance mode</value></data>
   <data name="EmptyDriversUpToDateHint" xml:space="preserve"><value>Your Lenovo drivers are up to date.</value></data>
   <data name="EmptyDriversUpToDate" xml:space="preserve"><value>No updates available</value></data>
-  <data name="EmptyDriversNotCheckedHint" xml:space="preserve"><value>Click "Check for updates" at the top right.</value></data>
   <data name="EmptyDriversNotChecked" xml:space="preserve"><value>Not checked yet</value></data>
   <data name="MsgStartupSystemTaskConfirm" xml:space="preserve"><value>"{0}" is a Windows system task. Turning it off may affect updates, maintenance or some features. Turn it off anyway?</value></data>
   <data name="StartupTasksHidden" xml:space="preserve"><value>{0} scheduled tasks hidden</value></data>
@@ -470,4 +462,9 @@
   <data name="AppTypeComponent" xml:space="preserve"><value>Component</value></data>
   <data name="AppTypeStore" xml:space="preserve"><value>Store app</value></data>
   <data name="AppTypeDesktop" xml:space="preserve"><value>Desktop app</value></data>
+  <data name="LblModified" xml:space="preserve"><value>Edited</value></data>
+  <data name="ProfilesApplyHint" xml:space="preserve"><value>Applying requires AC power and writes only the fields that differ between the two profiles</value></data>
+  <data name="EmptyCleanupTitle" xml:space="preserve"><value>No cleanup yet</value></data>
+  <data name="EmptyCleanupHint" xml:space="preserve"><value>Use One-click cleanup (top right) to free memory and clear temporary caches</value></data>
+  <data name="LblGpuAndSystem" xml:space="preserve"><value>GPU &amp; system</value></data>
 </root>

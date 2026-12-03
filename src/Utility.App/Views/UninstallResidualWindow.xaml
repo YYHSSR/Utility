@@ -3,10 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:Utility.App.Localization"
         Title="{loc:Tr CleanupScanLeftovers}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Width="840" Height="530" MinWidth="600" MinHeight="340"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Width="860" Height="560" MinWidth="600" MinHeight="360"
+        Style="{StaticResource {x:Type Window}}"
         Loaded="OnLoaded" Closing="OnClosing" Closed="OnClosed">
-    <Grid Margin="20">
+    <Grid Margin="24,20,24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -15,19 +15,24 @@
         </Grid.RowDefinitions>
 
         <StackPanel Margin="0,0,0,12">
-            <TextBlock x:Name="AppName" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock x:Name="ScanStatus" Margin="0,8,0,0" TextWrapping="Wrap"
+            <TextBlock x:Name="AppName" Style="{StaticResource PageTitleStyle}" FontSize="20" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="ScanStatus" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"
                        AutomationProperties.LiveSetting="Polite" />
-            <ProgressBar x:Name="Progress" Height="3" Margin="0,8,0,0" IsIndeterminate="True" />
+            <ProgressBar x:Name="Progress" Height="2" Margin="0,10,0,0" Background="Transparent" IsIndeterminate="True" />
         </StackPanel>
-        <TextBlock Grid.Row="1" Margin="0,0,0,12" TextWrapping="Wrap"
-                   Foreground="{StaticResource TextTertiaryBrush}" Text="{loc:Tr CleanupResidualReviewHint}" />
 
-        <Border Grid.Row="2" Style="{StaticResource TableCardStyle}" Margin="0">
+        <Border Grid.Row="1" Style="{StaticResource NoticeInfoStyle}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource InfoBrush}" Text="&#xE946;" Margin="0,1,10,0" VerticalAlignment="Top" />
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" Text="{loc:Tr CleanupResidualReviewHint}" />
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Row="2" Style="{StaticResource TableCardStyle}" Padding="0,10,0,6">
             <DataGrid x:Name="Rows" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="{loc:Tr CleanupSelectColumn}" Width="62" SortMemberPath="Selected">
+                    <DataGridTemplateColumn Header="{loc:Tr CleanupSelectColumn}" Width="64" SortMemberPath="Selected">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -37,22 +42,22 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="{loc:Tr CleanupPathColumn}" Binding="{Binding Path}" Width="3*" />
-                    <DataGridTextColumn Header="{loc:Tr CleanupSizeColumn}" Binding="{Binding Size}" Width="95" />
-                    <DataGridTextColumn Header="{loc:Tr CleanupEvidenceColumn}" Binding="{Binding Evidence}" Width="1.4*" />
+                    <DataGridTextColumn Header="{loc:Tr CleanupPathColumn}" Binding="{Binding Path}" Width="3*" ElementStyle="{StaticResource CellTextStyle}" />
+                    <DataGridTextColumn Header="{loc:Tr CleanupSizeColumn}" Binding="{Binding Size}" Width="95" ElementStyle="{StaticResource NumberCellTextStyle}" />
+                    <DataGridTextColumn Header="{loc:Tr CleanupEvidenceColumn}" Binding="{Binding Evidence}" Width="1.4*" ElementStyle="{StaticResource MutedCellTextStyle}" />
                 </DataGrid.Columns>
             </DataGrid>
-        </Border>
+        </ContentControl>
 
-        <DockPanel Grid.Row="3" Margin="0,14,0,0" LastChildFill="False">
-            <Button x:Name="Rescan" DockPanel.Dock="Left" Content="{loc:Tr CleanupScanLeftovers}" Click="OnRescan" />
-            <CheckBox x:Name="IncludeUserData" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
+        <DockPanel Grid.Row="3" Margin="0,16,0,0" LastChildFill="False">
+            <Button x:Name="Rescan" DockPanel.Dock="Left" Tag="&#xE72C;" Content="{loc:Tr CleanupScanLeftovers}" Click="OnRescan" />
+            <CheckBox x:Name="IncludeUserData" DockPanel.Dock="Left" Margin="16,0,0,0" VerticalAlignment="Center"
                       Content="{loc:Tr CleanupIncludeAppData}" IsChecked="True" Checked="OnUserDataSelectionChanged"
                       Unchecked="OnUserDataSelectionChanged" />
             <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="{loc:Tr CleanupCloseReview}"
                     IsCancel="True" />
-            <Button x:Name="Clean" DockPanel.Dock="Right" Margin="0,0,8,0" Content="{loc:Tr CleanupDeleteSelected}"
-                    Style="{StaticResource PrimaryButtonStyle}" Click="OnClean" IsEnabled="False" />
+            <Button x:Name="Clean" DockPanel.Dock="Right" Margin="0,0,8,0" Tag="&#xE74D;" Content="{loc:Tr CleanupDeleteSelected}"
+                    Style="{StaticResource DangerButtonStyle}" Click="OnClean" IsEnabled="False" />
         </DockPanel>
     </Grid>
 </Window>

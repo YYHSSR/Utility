@@ -62,7 +62,7 @@ internal static class Program
             await using var pipe = new NamedPipeClientStream(".", args[1], PipeDirection.InOut,
                 PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
             await pipe.ConnectAsync(timeout.Token).ConfigureAwait(false);
-            var appPath = scheduled ? Path.Combine(AppContext.BaseDirectory, "Utility.exe") : null;
+            var appPath = Path.Combine(AppContext.BaseDirectory, "Utility.exe");
             if (!ElevatedWorkerClient.IsExpectedServer(pipe, serverPid, appPath))
             {
                 return 5;
@@ -242,8 +242,18 @@ internal static class Program
                     };
 
                 case ElevatedOperation.SetStartupEntryEnabled when request.StartupEnabled is bool startupEnabled:
-                    var toggled = WindowsSoftwareProvider.SetStartupEntryEnabledDirect(request.StartupEntryId, startupEnabled);
+                    var toggled = WindowsSoftwareProvider.SetMachineStartupEntryEnabledDirect(request.StartupEntryId, startupEnabled);
                     return new ElevatedResponse { Success = toggled.Success, ErrorCode = toggled.ErrorCode, Message = toggled.Message };
+
+                case ElevatedOperation.SetBatteryConservation when request.BatteryConservationEnabled is bool conservationEnabled:
+                    var battery = await new WindowsBatteryProvider().SetConservationModeDirectAsync(conservationEnabled, ct).ConfigureAwait(false);
+                    return new ElevatedResponse
+                    {
+                        Success = battery.Success,
+                        ErrorCode = battery.ErrorCode,
+                        Message = battery.Message,
+                        BatteryChargeMode = battery.Success ? battery.Value : null
+                    };
 
                 case ElevatedOperation.InstallLenovoDriver when request.LenovoPackageId is { } id &&
                                                                request.LenovoManifestHash is { } manifestHash:

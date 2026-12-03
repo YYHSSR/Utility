@@ -3,52 +3,52 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:Utility.App.Localization"
              xmlns:ctl="clr-namespace:Utility.App.Controls">
-    <Grid Margin="0,0,8,6" DataContext="{Binding DriverUpdates}">
+    <Grid Margin="0,0,0,22" DataContext="{Binding DriverUpdates}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <DockPanel Margin="0,0,0,16">
+        <DockPanel Margin="0,0,0,20">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Tag="&#xE72C;" Content="{loc:Tr DriverCheckButton}" Command="{Binding ScanCommand}" Margin="0,0,8,0" />
                 <Button Content="{loc:Tr DriverCleanupButton}" Command="{Binding CleanupCommand}" Margin="0,0,8,0"
                         Visibility="{Binding HasPendingCleanup, Converter={StaticResource BoolToVis}}" />
+                <Button Tag="&#xE72C;" Content="{loc:Tr DriverCheckButton}" Command="{Binding ScanCommand}" ToolTip="F5" Margin="0,0,8,0" />
                 <Button Style="{StaticResource PrimaryButtonStyle}" Tag="&#xE896;" Content="{loc:Tr DriverInstallButton}"
                         Command="{Binding InstallCommand}" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <ContentControl Style="{StaticResource PageIconStyle}" Tag="&#xE950;" />
-                <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Text="{loc:Tr DriversHeader}" />
+            <StackPanel Margin="0,0,24,0">
+                <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" Text="{loc:Tr DriversHeader}" />
             </StackPanel>
         </DockPanel>
 
-        <!-- Status bar: icon + colour follow StatusTone (info / busy / ok / warn) -->
-        <Border Grid.Row="1" Margin="0,0,0,12" Padding="14,10" CornerRadius="10" BorderThickness="1">
+        <!-- Status: icon + tint follow StatusTone (info / busy / ok / warn) -->
+        <Border Grid.Row="1" Margin="0,0,0,16" CornerRadius="10" BorderThickness="1" ClipToBounds="True"
+                Visibility="{Binding Status, Converter={StaticResource EmptyToCollapsed}}">
             <Border.Style>
                 <Style TargetType="Border">
-                    <Setter Property="Background" Value="#F3F6FB" />
-                    <Setter Property="BorderBrush" Value="#E3E8F0" />
+                    <Setter Property="Background" Value="{StaticResource BgSurfaceBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding StatusTone}" Value="busy">
-                            <Setter Property="Background" Value="#EEF3FF" />
-                            <Setter Property="BorderBrush" Value="#D6E2FF" />
+                            <Setter Property="Background" Value="{StaticResource InfoSoftBrush}" />
+                            <Setter Property="BorderBrush" Value="{StaticResource InfoLineBrush}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding StatusTone}" Value="ok">
-                            <Setter Property="Background" Value="#ECFAF1" />
-                            <Setter Property="BorderBrush" Value="#C8EED7" />
+                            <Setter Property="Background" Value="{StaticResource SuccessSoftBrush}" />
+                            <Setter Property="BorderBrush" Value="{StaticResource SuccessLineBrush}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding StatusTone}" Value="warn">
                             <Setter Property="Background" Value="{StaticResource WarningSoftBrush}" />
-                            <Setter Property="BorderBrush" Value="#F5DDB0" />
+                            <Setter Property="BorderBrush" Value="{StaticResource WarningLineBrush}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
             <StackPanel>
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" FontSize="15" Margin="0,1,10,0" VerticalAlignment="Top">
+                <DockPanel Margin="14,11">
+                    <TextBlock DockPanel.Dock="Left" FontSize="15" Margin="0,2,12,0" VerticalAlignment="Top">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource IconStyle}">
                                 <Setter Property="Text" Value="&#xE946;" />
@@ -56,7 +56,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding StatusTone}" Value="busy">
                                         <Setter Property="Text" Value="&#xE895;" />
-                                        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource InfoBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding StatusTone}" Value="ok">
                                         <Setter Property="Text" Value="&#xE930;" />
@@ -73,21 +73,29 @@
                     <ctl:SelectableTextBlock Text="{Binding Status}" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Center"
                                              AutomationProperties.LiveSetting="Polite" />
                 </DockPanel>
-                <ProgressBar Height="3" Margin="25,8,0,0" IsIndeterminate="{Binding IsBusy}"
+                <ProgressBar Height="2" Background="Transparent" IsIndeterminate="{Binding IsBusy}"
                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="2" Style="{StaticResource TableCardStyle}">
+        <ContentControl Grid.Row="2" Style="{StaticResource TableCardStyle}" Padding="0,10,0,6">
             <Grid>
-            <DataGrid ItemsSource="{Binding Available}" SelectedItem="{Binding Selected}" SelectionMode="Single">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="{loc:Tr ColName}" Binding="{Binding Title}" Width="2.4*" />
-                    <DataGridTextColumn Header="{loc:Tr DriverCurrentVersion}" Binding="{Binding CurrentVersion}" Width="*" />
-                    <DataGridTextColumn Header="{loc:Tr DriverNewVersion}" Binding="{Binding NewVersion}" Width="*" />
-                    <DataGridTextColumn Header="{loc:Tr ColDate}" Binding="{Binding ReleaseDate}" Width="0.8*" />
-                </DataGrid.Columns>
-            </DataGrid>
+                <DataGrid ItemsSource="{Binding Available}" SelectedItem="{Binding Selected}" SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{loc:Tr ColName}" Binding="{Binding Title}" Width="2.4*" ElementStyle="{StaticResource CellTextStyle}" />
+                        <DataGridTextColumn Header="{loc:Tr DriverCurrentVersion}" Binding="{Binding CurrentVersion}" Width="*" ElementStyle="{StaticResource NumberCellTextStyle}" />
+                        <DataGridTemplateColumn Header="{loc:Tr DriverNewVersion}" Width="*" SortMemberPath="NewVersion"
+                                                ClipboardContentBinding="{Binding NewVersion}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource NumberCellTextStyle}" Foreground="{StaticResource AccentHoverBrush}" FontWeight="SemiBold"
+                                               Text="{Binding NewVersion}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{loc:Tr ColDate}" Binding="{Binding ReleaseDate}" Width="0.8*" ElementStyle="{StaticResource NumberCellTextStyle}" />
+                    </DataGrid.Columns>
+                </DataGrid>
                 <!-- Empty state (no updates listed and not busy): "up to date" after a clean check, otherwise "not checked yet" -->
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                     <StackPanel.Style>
@@ -104,18 +112,18 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <Border Width="64" Height="64" CornerRadius="32" HorizontalAlignment="Center">
+                    <Border CornerRadius="30" Width="60" Height="60" HorizontalAlignment="Center">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Background" Value="{StaticResource BgElevatedBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding StatusTone}" Value="ok">
-                                        <Setter Property="Background" Value="#ECFAF1" />
+                                        <Setter Property="Background" Value="{StaticResource SuccessSoftBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="26">
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="24">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource IconStyle}">
                                     <Setter Property="Text" Value="&#xE950;" />
@@ -145,10 +153,11 @@
                     <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}">
-                                <Setter Property="Text" Value="{loc:Tr EmptyDriversNotCheckedHint}" />
+                                <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding StatusTone}" Value="ok">
                                         <Setter Property="Text" Value="{loc:Tr EmptyDriversUpToDateHint}" />
+                                        <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -156,6 +165,6 @@
                     </TextBlock>
                 </StackPanel>
             </Grid>
-        </Border>
+        </ContentControl>
     </Grid>
 </UserControl>

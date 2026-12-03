@@ -79,7 +79,6 @@
   <data name="DriverPreviousCleaned" xml:space="preserve"><value>已清理 {0} 个旧驱动包，另有 {1} 项需重启后再清理。</value></data>
   <data name="DriverCurrentVersion" xml:space="preserve"><value>当前版本</value></data>
   <data name="DriverNewVersion" xml:space="preserve"><value>联想版本</value></data>
-  <data name="DriverCatalogHint" xml:space="preserve"><value>点击「检测更新」，将联想 83JJ 官方目录中的驱动与本机版本比对。</value></data>
   <data name="DriverCheckingCatalog" xml:space="preserve"><value>正在检测更新：从联想官方获取驱动列表，并与本机版本逐一比对…</value></data>
   <data name="DriverCatalogResult" xml:space="preserve"><value>发现 {1} 项驱动更新（共比对 {0} 个驱动），选中后点击「安装所选更新」即可。</value></data>
   <data name="DriverCatalogPartial" xml:space="preserve"><value>另有 {0} 个目录条目未能读取，可稍后重新检测。</value></data>
@@ -113,7 +112,6 @@
   <data name="ProfileDailyName" xml:space="preserve"><value>日常</value></data>
   <data name="ProfileGamingName" xml:space="preserve"><value>游戏</value></data>
   <data name="MsgPendingFanCapture" xml:space="preserve"><value>通道编辑区还没有曲线草稿。</value></data>
-  <data name="MsgAcOnline" xml:space="preserve"><value>电源已连接</value></data>
   <data name="MsgOnBattery" xml:space="preserve"><value>电池供电中</value></data>
   <data name="MsgVerifiedOnTarget" xml:space="preserve"><value>已验证映射</value></data>
   <data name="MsgPendingProbe" xml:space="preserve"><value>待提权验证 WMI 边界</value></data>
@@ -147,10 +145,8 @@
   <data name="TipMaximize" xml:space="preserve"><value>最大化</value></data>
   <data name="TipRestore" xml:space="preserve"><value>还原</value></data>
   <data name="TipClose" xml:space="preserve"><value>关闭到托盘</value></data>
-  <data name="LblLastUpdated" xml:space="preserve"><value>最近采样</value></data>
   <data name="MsgRefreshedAt" xml:space="preserve"><value>已于 {0} 刷新全部状态。</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>系统概述</value></data>
-  <data name="HomeSubtitle" xml:space="preserve"><value>实时查看性能、电池与温度状态，快速进入常用功能。</value></data>
   <data name="BtnRefreshAll" xml:space="preserve"><value>一键刷新</value></data>
   <data name="LblCpu" xml:space="preserve"><value>处理器</value></data>
   <data name="LblGpu" xml:space="preserve"><value>显卡</value></data>
@@ -348,11 +344,10 @@
   <data name="LblNeedsAdmin" xml:space="preserve"><value>需管理员</value></data>
   <data name="LblUsed" xml:space="preserve"><value>已用</value></data>
   <data name="LblFan" xml:space="preserve"><value>风扇</value></data>
-  <data name="BtnEnableFirmwareSensors" xml:space="preserve"><value>启用 CPU 监控</value></data>
-  <data name="TipEnableFirmwareSensors" xml:space="preserve"><value>本次运行授权一次，持续读取 CPU 温度与风扇转速。</value></data>
+  <data name="BtnEnableFirmwareSensors" xml:space="preserve"><value>授权读取温度和风扇</value></data>
   <data name="MsgSensorsAuthorized" xml:space="preserve"><value>已启用 CPU 温度和风扇转速监控。</value></data>
   <data name="MsgSensorsDenied" xml:space="preserve"><value>已取消管理员授权，点击授权按钮可重试。</value></data>
-  <data name="MsgSensorsFailed" xml:space="preserve"><value>固件监控读取失败。{0}</value></data>
+  <data name="MsgSensorsFailed" xml:space="preserve"><value>无法读取固件传感器，可重新授权。</value></data>
   <data name="GraphicsModeHybrid" xml:space="preserve"><value>混合模式</value></data>
   <data name="GraphicsModeDgpuOnly" xml:space="preserve"><value>独显直连</value></data>
   <data name="GraphicsModeHybridIgpuOnly" xml:space="preserve"><value>混合 · 仅核显</value></data>
@@ -366,13 +361,11 @@
   <data name="BtnConservationOn" xml:space="preserve"><value>开启养护</value></data>
   <data name="BtnConservationOff" xml:space="preserve"><value>关闭养护</value></data>
   <data name="MsgGraphicsBootMismatch" xml:space="preserve"><value>重启后的生效模式与提交的「{0}」不一致。</value></data>
-  <data name="MsgSensorsEnabled" xml:space="preserve"><value>CPU 监控已启用</value></data>
   <data name="MsgPausedInIntegratedMode" xml:space="preserve"><value>仅核显模式已暂停</value></data>
   <data name="MsgPowerLastRead" xml:space="preserve"><value>上次读取于 {0}。{1}</value></data>
   <data name="MsgPowerLiveRead" xml:space="preserve"><value>已于 {0} 读取固件参数。</value></data>
   <data name="MsgPowerCustomOnly" xml:space="preserve"><value>应用日常或游戏档位后可读取自定义功耗参数。</value></data>
   <data name="MsgBatteryConservationHelp" xml:space="preserve"><value>养护启用时，充电上限由本机固件设定。</value></data>
-  <data name="MsgFanLevelHelp" xml:space="preserve"><value>先读取实机风扇表。应用转速档位需处于 Utility 性能档位并接通电源，温度阈值由固件控制。</value></data>
   <data name="LblFanLevelInput" xml:space="preserve"><value>十段转速档位，用逗号分隔</value></data>
   <data name="BtnApplyFanLevels" xml:space="preserve"><value>应用转速档位</value></data>
   <data name="BtnRestoreFanReference" xml:space="preserve"><value>恢复日常参考曲线</value></data>
@@ -456,7 +449,6 @@
   <data name="LblPerformanceMode" xml:space="preserve"><value>性能模式</value></data>
   <data name="EmptyDriversUpToDateHint" xml:space="preserve"><value>本机联想驱动均已是最新版本。</value></data>
   <data name="EmptyDriversUpToDate" xml:space="preserve"><value>暂无可用更新</value></data>
-  <data name="EmptyDriversNotCheckedHint" xml:space="preserve"><value>点击右上角「检测更新」开始。</value></data>
   <data name="EmptyDriversNotChecked" xml:space="preserve"><value>尚未检测</value></data>
   <data name="MsgStartupSystemTaskConfirm" xml:space="preserve"><value>「{0}」是 Windows 自带的系统任务，关闭后可能影响系统更新、维护或部分功能。仍要关闭吗？</value></data>
   <data name="StartupTasksHidden" xml:space="preserve"><value>已隐藏 {0} 个计划任务</value></data>
@@ -470,4 +462,9 @@
   <data name="AppTypeComponent" xml:space="preserve"><value>组件</value></data>
   <data name="AppTypeStore" xml:space="preserve"><value>商店应用</value></data>
   <data name="AppTypeDesktop" xml:space="preserve"><value>桌面应用</value></data>
+  <data name="LblModified" xml:space="preserve"><value>已修改</value></data>
+  <data name="ProfilesApplyHint" xml:space="preserve"><value>应用需接通电源，只写入两档之间有差异的字段</value></data>
+  <data name="EmptyCleanupTitle" xml:space="preserve"><value>还没有清理记录</value></data>
+  <data name="EmptyCleanupHint" xml:space="preserve"><value>点击右上角「一键清理」回收内存并清理临时缓存</value></data>
+  <data name="LblGpuAndSystem" xml:space="preserve"><value>显卡与整机</value></data>
 </root>

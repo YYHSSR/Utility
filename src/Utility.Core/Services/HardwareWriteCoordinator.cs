@@ -85,7 +85,8 @@ public sealed class HardwareWriteCoordinator
                 : result.ErrorCode == "ROLLED_BACK" ? OperationStatus.RolledBack
                 : result.ErrorCode is "PREFLIGHT_REJECTED" or "FAN_BASELINE_UNAVAILABLE" or
                     "UNSUPPORTED_PRESET" or "UNSUPPORTED_OPERATION" or "BUSY" or "WORKER_NOT_FOUND" or
-                    "ELEVATION_START_FAILED" or "COOLING_UNAVAILABLE" or "COOLING_REQUIRES_AC" or
+                    "ELEVATION_START_FAILED" or "WORKER_UNSAFE_LOCATION" or "WORKER_SIGNATURE_INVALID" or
+                    "WORKER_VERIFICATION_FAILED" or "UNEXPECTED_WORKER" or "COOLING_UNAVAILABLE" or "COOLING_REQUIRES_AC" or
                     "COOLING_SENSOR_UNAVAILABLE" or "COOLING_ALREADY_ACTIVE" ? OperationStatus.FailedBeforeWrite
                 : null;
             if (final is not null)
@@ -111,6 +112,9 @@ public sealed class HardwareWriteCoordinator
             return;
         }
 
+        if (operationId == JsonStateStore.UnreadableJournalOperationId)
+            File.Copy(_stateStore.JournalPath, $"{_stateStore.JournalPath}.{Guid.NewGuid():N}.unreadable");
+
         var completed = journal.ActiveInProgress with
         {
             Status = OperationStatus.Acknowledged,
@@ -135,6 +139,10 @@ public sealed class HardwareWriteCoordinator
         await _writeLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            using var journalLease = TryAcquireJournalLease();
+            if (await CheckWriteAvailabilityAsync(journalLease, ct).ConfigureAwait(false) is { } rejected)
+                return rejected;
+
             var baseline = await _hardware.ReadLiveThermalSnapshotAsync(allowElevation: true, ct).ConfigureAwait(false);
             if (!baseline.IsVerifiedLiveRead)
             {
@@ -272,6 +280,10 @@ public sealed class HardwareWriteCoordinator
         await _writeLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            using var journalLease = TryAcquireJournalLease();
+            if (await CheckWriteAvailabilityAsync(journalLease, ct).ConfigureAwait(false) is { } rejected)
+                return rejected;
+
             var baseline = await _hardware.ReadLiveThermalSnapshotAsync(allowElevation: true, ct).ConfigureAwait(false);
             if (baseline.IsVerifiedLiveRead && baseline.ThermalMode == targetMode)
             {
@@ -408,6 +420,16 @@ public sealed class HardwareWriteCoordinator
         }
 
         return mismatches;
+    }
+
+    private async Task<HardwareWriteReport?> CheckWriteAvailabilityAsync(FileStream? journalLease, CancellationToken ct)
+    {
+        var reason = journalLease is null ? "Another Utility window is controlling the hardware."
+            : await GetInterruptedOperationAsync(ct).ConfigureAwait(false) is not null
+                ? "Check the interrupted operation before writing again."
+                : null;
+        return reason is null ? null : new HardwareWriteReport(
+            Guid.NewGuid().ToString("N"), OperationStatus.FailedBeforeWrite, reason, null, [], []);
     }
 
     private async Task BeginJournalEntryAsync(OperationJournalEntry entry, CancellationToken ct)

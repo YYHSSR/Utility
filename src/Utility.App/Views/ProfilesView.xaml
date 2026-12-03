@@ -3,89 +3,116 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:Utility.App.Localization"
              xmlns:ctl="clr-namespace:Utility.App.Controls">
-    <!-- Compact rows so the whole page fits the window like the battery page; scrolls only if the window is very short. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,8,6">
-            <!-- Header -->
-            <DockPanel Margin="0,0,0,14">
+    <!-- Header, then one card: column header, fields grouped CPU / GPU + system (grouping set in code-behind), action footer. -->
+    <Grid Margin="0,0,0,22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: the switch picks which profile is being edited -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,20">
+            <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHostStyle}" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
-                    <ContentControl Style="{StaticResource PageIconStyle}" Tag="&#xEC4A;" />
-                    <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Text="{loc:Tr NavProfiles}" />
+                    <RadioButton Style="{StaticResource SegmentStyle}" GroupName="ProfileEdit" Content="{loc:Tr ProfileDailyName}" Tag="&#xE706;"
+                                 IsChecked="{Binding SelectedProfileId, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=daily}"
+                                 Command="{Binding SelectProfileCommand}" CommandParameter="daily" />
+                    <RadioButton Style="{StaticResource SegmentStyle}" GroupName="ProfileEdit" Content="{loc:Tr ProfileGamingName}" Tag="&#xE7FC;"
+                                 IsChecked="{Binding SelectedProfileId, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=gaming}"
+                                 Command="{Binding SelectProfileCommand}" CommandParameter="gaming" />
                 </StackPanel>
-            </DockPanel>
+            </Border>
+            <StackPanel Margin="0,0,24,0">
+                <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" Text="{loc:Tr NavProfiles}" />
+            </StackPanel>
+        </DockPanel>
 
-            <!-- Power parameters -->
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,12">
-                        <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHostStyle}">
-                            <StackPanel Orientation="Horizontal">
-                                <RadioButton Style="{StaticResource SegmentStyle}" GroupName="ProfileEdit" Content="{loc:Tr ProfileDailyName}" Tag="&#xE706;"
-                                             IsChecked="{Binding SelectedProfileId, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=daily}"
-                                             Command="{Binding SelectProfileCommand}" CommandParameter="daily" />
-                                <RadioButton Style="{StaticResource SegmentStyle}" GroupName="ProfileEdit" Content="{loc:Tr ProfileGamingName}" Tag="&#xE7FC;"
-                                             IsChecked="{Binding SelectedProfileId, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=gaming}"
-                                             Command="{Binding SelectProfileCommand}" CommandParameter="gaming" />
-                            </StackPanel>
-                        </Border>
-                        <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" VerticalAlignment="Center" Text="{loc:Tr LblPowerParameters}" />
-                    </DockPanel>
+        <ContentControl Grid.Row="1" Style="{StaticResource TableCardStyle}" Padding="0" VerticalAlignment="Top">
+            <DockPanel>
+                <!-- Footer: main action on the right -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="20,14">
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource GhostButtonStyle}" Tag="&#xE777;" Content="{loc:Tr BtnResetReference}" Command="{Binding ResetProfileToReferenceCommand}" Margin="0,0,8,0" />
+                        <Button Tag="&#xE74E;" Content="{loc:Tr BtnSaveDraft}" Command="{Binding SaveProfileDraftCommand}" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource PrimaryButtonStyle}" Tag="&#xE768;" Content="{loc:Tr BtnApplyProfilePower}"
+                                Command="{Binding ApplyProfilePowerCommand}" />
+                    </StackPanel>
+                </Border>
 
+                <!-- Column header -->
+                <Border DockPanel.Dock="Top" Background="{StaticResource BgInsetBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+                        CornerRadius="13,13,0,0" Padding="20,11">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2.4*" />
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="0.8*" />
+                            <ColumnDefinition Width="0.8*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Style="{StaticResource OverlineStyle}" Text="{loc:Tr ColField}" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource OverlineStyle}" Text="{loc:Tr ColDraftValue}" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource OverlineStyle}" Margin="28,0,0,0" Text="{loc:Tr ColReferenceValue}" />
+                        <TextBlock Grid.Column="3" Style="{StaticResource OverlineStyle}" Text="{loc:Tr ColLiveValue}" />
+                    </Grid>
+                </Border>
 
-                    <!-- Column header -->
-                    <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="8" Padding="10,6" Margin="0,0,0,2">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2.4*" />
-                                <ColumnDefinition Width="130" />
-                                <ColumnDefinition Width="0.8*" />
-                                <ColumnDefinition Width="0.8*" />
-                            </Grid.ColumnDefinitions>
-                            <ctl:SelectableTextBlock Grid.Column="0" Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr ColField}" />
-                            <ctl:SelectableTextBlock Grid.Column="1" Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr ColDraftValue}" />
-                            <ctl:SelectableTextBlock Grid.Column="2" Style="{StaticResource MutedLabelStyle}" Margin="20,0,0,0" Text="{loc:Tr ColReferenceValue}" />
-                            <ctl:SelectableTextBlock Grid.Column="3" Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr ColLiveValue}" />
-                        </Grid>
-                    </Border>
-
-                    <ItemsControl ItemsSource="{Binding ProfileFields}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="FieldList" ItemsSource="{Binding ProfileFields}" KeyboardNavigation.TabNavigation="Continue" Margin="0,0,0,6">
+                        <ItemsControl.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="20,16,20,6">
+                                            <Border Width="3" Height="14" CornerRadius="1.5" Background="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Margin="10,0,0,0" FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ItemsControl.GroupStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border x:Name="Row" CornerRadius="8" Padding="10,3" Background="Transparent">
+                                <Border x:Name="Row" Margin="8,0" Padding="12,5" CornerRadius="8" Background="Transparent">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="2.4*" />
-                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="160" />
                                             <ColumnDefinition Width="0.8*" />
                                             <ColumnDefinition Width="0.8*" />
                                         </Grid.ColumnDefinitions>
-                                        <ctl:SelectableTextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding DisplayLabel}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <ctl:SelectableTextBlock VerticalAlignment="Center" Text="{Binding DisplayLabel}" TextWrapping="Wrap" />
+                                            <!-- Shown while the draft differs from the reference value -->
+                                            <Border Margin="10,0,0,0" CornerRadius="9" Padding="8,2" Background="{StaticResource AccentSoftBrush}" VerticalAlignment="Center">
+                                                <Border.Visibility>
+                                                    <MultiBinding Converter="{StaticResource DiffersToVis}">
+                                                        <Binding Path="DraftText" />
+                                                        <Binding Path="ReferenceValue" />
+                                                    </MultiBinding>
+                                                </Border.Visibility>
+                                                <TextBlock FontSize="12" Foreground="{StaticResource AccentTextBrush}" Text="{loc:Tr LblModified}" />
+                                            </Border>
+                                        </StackPanel>
                                         <Grid Grid.Column="1">
-                                            <TextBox Text="{Binding DraftText, UpdateSourceTrigger=PropertyChanged}" Padding="8,3,40,3" />
-                                            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Style="{StaticResource CaptionStyle}" Text="{Binding Unit}" IsHitTestVisible="False" />
+                                            <TextBox Text="{Binding DraftText, UpdateSourceTrigger=PropertyChanged}" Padding="12,0,40,0"
+                                                     FontFamily="{StaticResource NumberFont}" AutomationProperties.Name="{Binding DisplayLabel}" />
+                                            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Style="{StaticResource CaptionStyle}"
+                                                       Text="{Binding Unit}" IsHitTestVisible="False" />
                                         </Grid>
-                                        <ctl:SelectableTextBlock Grid.Column="2" VerticalAlignment="Center" Margin="20,0,0,0" Foreground="{StaticResource TextSecondaryBrush}" Text="{Binding ReferenceValue}" />
-                                        <ctl:SelectableTextBlock Grid.Column="3" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Text="{Binding LiveReadBackText}" />
+                                        <TextBlock Grid.Column="2" Style="{StaticResource NumberCellTextStyle}" Margin="28,0,0,0" Text="{Binding ReferenceValue}" />
+                                        <TextBlock Grid.Column="3" Style="{StaticResource NumberCellTextStyle}" Text="{Binding LiveReadBackText}" />
                                     </Grid>
                                 </Border>
                                 <DataTemplate.Triggers>
                                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Row" Property="Background" Value="{StaticResource HoverOverlayBrush}" />
+                                        <Setter TargetName="Row" Property="Background" Value="{StaticResource BgInsetBrush}" />
                                     </Trigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-
-                    <WrapPanel Margin="0,12,0,0">
-                        <Button Tag="&#xE74E;" Content="{loc:Tr BtnSaveDraft}" Command="{Binding SaveProfileDraftCommand}" Margin="0,0,10,0" />
-                        <Button Tag="&#xE777;" Content="{loc:Tr BtnResetReference}" Command="{Binding ResetProfileToReferenceCommand}" Margin="0,0,10,0" />
-                        <Button Style="{StaticResource PrimaryButtonStyle}" Tag="&#xE768;" Content="{loc:Tr BtnApplyProfilePower}"
-                                Command="{Binding ApplyProfilePowerCommand}" Margin="0" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-
-        </StackPanel>
-    </ScrollViewer>
+                </ScrollViewer>
+            </DockPanel>
+        </ContentControl>
+    </Grid>
 </UserControl>

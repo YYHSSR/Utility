@@ -24,6 +24,7 @@ public partial class UninstallResidualWindow : Window
         _restartRequired = restartRequired;
         InitializeComponent();
         AppName.Text = target.FriendlyName ?? target.App.DisplayName;
+        SourceInitialized += (_, _) => MainWindow.ApplyThemeFrame(new System.Windows.Interop.WindowInteropHelper(this).Handle);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

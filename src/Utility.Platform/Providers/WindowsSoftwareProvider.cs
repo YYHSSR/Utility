@@ -49,7 +49,7 @@ public sealed class WindowsSoftwareProvider : ISoftwareInventoryProvider
     public async Task<OperationResult<bool>> SetStartupEntryEnabledAsync(StartupEntry entry, bool enabled, CancellationToken ct = default)
     {
         var direct = await Task.Run(() => SetStartupEntryEnabledDirect(entry.StableId, enabled), ct).ConfigureAwait(false);
-        if (direct.ErrorCode != "ACCESS_DENIED")
+        if (direct.ErrorCode != "ACCESS_DENIED" || !CanChangeStartupEntryFromWorker(entry.Source))
             return direct;
 
         // System-wide entry (HKLM / all-users folder / protected task): same change through the elevated worker.
@@ -74,15 +74,26 @@ public sealed class WindowsSoftwareProvider : ISoftwareInventoryProvider
     /// Run keys and startup folders use the StartupApproved flags that Task Manager / Settings use; logon tasks
     /// are enabled or disabled in Task Scheduler. Returns ACCESS_DENIED when elevation is needed.
     /// </summary>
-    public static OperationResult<bool> SetStartupEntryEnabledDirect(string? stableId, bool enabled)
+    public static OperationResult<bool> SetStartupEntryEnabledDirect(string? stableId, bool enabled) =>
+        SetStartupEntryEnabledDirect(stableId, enabled, fromWorker: false);
+
+    public static OperationResult<bool> SetMachineStartupEntryEnabledDirect(string? stableId, bool enabled) =>
+        SetStartupEntryEnabledDirect(stableId, enabled, fromWorker: true);
+
+    private static OperationResult<bool> SetStartupEntryEnabledDirect(string? stableId, bool enabled, bool fromWorker)
     {
         var tasks = stableId?.StartsWith("Task:", StringComparison.Ordinal) == true
             ? EnumerateScheduledTasksSafe(true, CancellationToken.None) : [];
         var entry = ReadStartupEntries(tasks).FirstOrDefault(e => e.StableId == stableId);
         if (entry is null)
             return OperationResult<bool>.Fail("STARTUP_ENTRY_NOT_FOUND", "Startup entry no longer exists.");
+        if (fromWorker && !CanChangeStartupEntryFromWorker(entry.Source))
+            return OperationResult<bool>.Fail("STARTUP_USER_SCOPE", "User startup entries must be changed by their own account.");
         return ApplyStartupEntryEnabled(entry, enabled);
     }
+
+    private static bool CanChangeStartupEntryFromWorker(StartupEntrySource source) => source is
+        StartupEntrySource.MachineRunRegistry or StartupEntrySource.MachineStartupFolder or StartupEntrySource.ScheduledTask;
 
     public Task<IReadOnlyList<StartupEntry>> EnforceDisabledStartupEntriesAsync(IReadOnlyCollection<string> stableIds, CancellationToken ct = default) =>
         Task.Run(() => EnforceDisabledStartupEntries(stableIds), ct);

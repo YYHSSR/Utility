@@ -21,6 +21,7 @@ public sealed class WindowsTelemetryProvider : ITelemetryProvider, IDisposable
     private IReadOnlyList<DiskCapacityInfo> _diskCapacities = [];
     private DateTimeOffset _nextDiskCapacityRefresh;
     private DateTimeOffset _nextNvmlAttempt;
+    private (long NextPoll, NvidiaSample Sample)? _smiFallback;
     private readonly bool _elevated = LenovoWmiProvider.IsProcessElevated();
 
     public async Task<TelemetrySnapshot> ReadSnapshotAsync(bool allowWakeDgpu, CancellationToken ct = default, bool pauseDgpu = false)
@@ -167,14 +168,7 @@ public sealed class WindowsTelemetryProvider : ITelemetryProvider, IDisposable
         return list;
     }
 
-    private async Task<(
-        string? Name,
-        SensorReading<double> Utilization,
-        SensorReading<double> Temperature,
-        SensorReading<double> PowerWatts,
-        SensorReading<double> MemoryUsedMb,
-        SensorReading<double> MemoryTotalMb,
-        string? PowerState)> ReadNvidiaTelemetryAsync(
+    private async Task<NvidiaSample> ReadNvidiaTelemetryAsync(
         bool isOnBattery,
         bool allowWakeDgpu,
         bool pauseDgpu,
@@ -184,10 +178,8 @@ public sealed class WindowsTelemetryProvider : ITelemetryProvider, IDisposable
         if (pauseDgpu || (isOnBattery && !allowWakeDgpu))
         {
             lock (_nativeLock)
-                _nvidia.Dispose();
-            var paused = new SensorReading<double>(null, string.Empty,
-                pauseDgpu ? SensorStatus.PausedInIntegratedMode : SensorStatus.PausedOnBattery, "nvidia-smi", now);
-            return (null, paused with { Unit = "%" }, paused with { Unit = "C" }, paused with { Unit = "W" }, paused with { Unit = "MB" }, paused with { Unit = "MB" }, null);
+                ReleaseGpuResources();
+            return MissingGpuSample(pauseDgpu ? SensorStatus.PausedInIntegratedMode : SensorStatus.PausedOnBattery, now);
         }
 
         if (now >= _nextNvmlAttempt)
@@ -196,16 +188,26 @@ public sealed class WindowsTelemetryProvider : ITelemetryProvider, IDisposable
             lock (_nativeLock)
                 sample = _disposed ? null : _nvidia.TryRead(now);
             if (sample is { } direct)
-                return (direct.Name, direct.Utilization, direct.Temperature, direct.PowerWatts, direct.MemoryUsedMb, direct.MemoryTotalMb, direct.PowerState);
+            {
+                _smiFallback = null;
+                return direct;
+            }
             _nextNvmlAttempt = now.AddSeconds(30);
         }
 
+        if (_smiFallback is { } cached && Environment.TickCount64 < cached.NextPoll)
+            return cached.Sample;
+
+        var fallback = await ReadNvidiaSmiAsync(now, ct).ConfigureAwait(false);
+        _smiFallback = (Environment.TickCount64 + (fallback.Name is null ? 15000 : 3500), fallback);
+        return fallback;
+    }
+
+    private static async Task<NvidiaSample> ReadNvidiaSmiAsync(DateTimeOffset now, CancellationToken ct)
+    {
         var smiPath = FindTrustedNvidiaSmiPath();
         if (smiPath is null)
-        {
-            var unavail = new SensorReading<double>(null, string.Empty, SensorStatus.Unavailable, "nvidia-smi", now, "Trusted nvidia-smi executable not found.");
-            return (null, unavail with { Unit = "%" }, unavail with { Unit = "C" }, unavail with { Unit = "W" }, unavail with { Unit = "MB" }, unavail with { Unit = "MB" }, null);
-        }
+            return MissingGpuSample(SensorStatus.Unavailable, now, "Trusted nvidia-smi executable not found.");
 
         try
         {
@@ -223,10 +225,7 @@ public sealed class WindowsTelemetryProvider : ITelemetryProvider, IDisposable
             };
 
             if (!proc.Start())
-            {
-                var err = new SensorReading<double>(null, string.Empty, SensorStatus.Error, "nvidia-smi", now, "Failed to start nvidia-smi.");
-                return (null, err with { Unit = "%" }, err with { Unit = "C" }, err with { Unit = "W" }, err with { Unit = "MB" }, err with { Unit = "MB" }, null);
-            }
+                return MissingGpuSample(SensorStatus.Error, now, "Failed to start nvidia-smi.");
 
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeoutCts.CancelAfter(TimeSpan.FromSeconds(3));
@@ -261,19 +260,15 @@ public sealed class WindowsTelemetryProvider : ITelemetryProvider, IDisposable
                     ? SensorStatus.Unavailable
                     : SensorStatus.Error;
                 var msg = string.IsNullOrWhiteSpace(stderr) ? $"nvidia-smi exited with code {proc.ExitCode}" : stderr;
-                var reading = new SensorReading<double>(null, string.Empty, status, "nvidia-smi", now, msg);
-                return (null, reading with { Unit = "%" }, reading with { Unit = "C" }, reading with { Unit = "W" }, reading with { Unit = "MB" }, reading with { Unit = "MB" }, null);
+                return MissingGpuSample(status, now, msg);
             }
 
             var firstLine = stdout.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)[0];
             var cols = firstLine.Split(',').Select(s => s.Trim()).ToArray();
             if (cols.Length < 7)
-            {
-                var err = new SensorReading<double>(null, string.Empty, SensorStatus.Error, "nvidia-smi", now, "Unexpected CSV column count.");
-                return (null, err with { Unit = "%" }, err with { Unit = "C" }, err with { Unit = "W" }, err with { Unit = "MB" }, err with { Unit = "MB" }, null);
-            }
+                return MissingGpuSample(SensorStatus.Error, now, "Unexpected CSV column count.");
 
-            return (
+            return new NvidiaSample(
                 cols[0],
                 ParseNvidiaMetric(cols[1], "%", now),
                 ParseNvidiaMetric(cols[2], "C", now),
@@ -288,14 +283,18 @@ public sealed class WindowsTelemetryProvider : ITelemetryProvider, IDisposable
         }
         catch (OperationCanceledException)
         {
-            var stale = new SensorReading<double>(null, string.Empty, SensorStatus.Stale, "nvidia-smi", now, "nvidia-smi query timed out.");
-            return (null, stale with { Unit = "%" }, stale with { Unit = "C" }, stale with { Unit = "W" }, stale with { Unit = "MB" }, stale with { Unit = "MB" }, null);
+            return MissingGpuSample(SensorStatus.Stale, now, "nvidia-smi query timed out.");
         }
         catch (Exception ex)
         {
-            var err = new SensorReading<double>(null, string.Empty, SensorStatus.Error, "nvidia-smi", now, ex.Message);
-            return (null, err with { Unit = "%" }, err with { Unit = "C" }, err with { Unit = "W" }, err with { Unit = "MB" }, err with { Unit = "MB" }, null);
+            return MissingGpuSample(SensorStatus.Error, now, ex.Message);
         }
+    }
+
+    private static NvidiaSample MissingGpuSample(SensorStatus status, DateTimeOffset now, string? note = null)
+    {
+        SensorReading<double> Missing(string unit) => new(null, unit, status, "nvidia-smi", now, note);
+        return new NvidiaSample(null, Missing("%"), Missing("C"), Missing("W"), Missing("MB"), Missing("MB"), null);
     }
 
     private static SensorReading<double> ParseNvidiaMetric(string raw, string unit, DateTimeOffset now)
@@ -329,9 +328,16 @@ public sealed class WindowsTelemetryProvider : ITelemetryProvider, IDisposable
     {
         lock (_nativeLock)
         {
-            _nvidia.Dispose();
+            ReleaseGpuResources();
             _counters.Dispose();
         }
+    }
+
+    private void ReleaseGpuResources()
+    {
+        _nvidia.Dispose();
+        _smiFallback = null;
+        _nextNvmlAttempt = default;
     }
 
     public void Dispose()

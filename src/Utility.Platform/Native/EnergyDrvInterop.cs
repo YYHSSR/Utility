@@ -111,20 +111,27 @@ public static class EnergyDrvInterop
 
     internal static OperationResult<BatteryChargeMode> SetConservationMode83JJ(bool enabled)
     {
+        const int accessDenied = 5;
         var handle = CreateFile(DevicePath, GenericRead | GenericWrite, FileShareReadWrite, IntPtr.Zero,
             OpenExisting, FileAttributeNormal, IntPtr.Zero);
         if (handle == new IntPtr(-1))
-            return OperationResult<BatteryChargeMode>.Fail("BATTERY_WRITE_UNAVAILABLE",
-                $"Could not open EnergyDrv for writing (Win32={Marshal.GetLastWin32Error()}).");
+        {
+            var error = Marshal.GetLastWin32Error();
+            return OperationResult<BatteryChargeMode>.Fail(error == accessDenied ? "ACCESS_DENIED" : "BATTERY_WRITE_UNAVAILABLE",
+                $"Could not open EnergyDrv for writing (Win32={error}).");
+        }
         try
         {
             var baseline = ReadChargeMode(handle);
             if (!baseline.Success)
-                return OperationResult<BatteryChargeMode>.Fail("BATTERY_READ_FAILED", baseline.Note);
+                return OperationResult<BatteryChargeMode>.Fail(baseline.Win32Error == accessDenied ? "ACCESS_DENIED" : "BATTERY_READ_FAILED", baseline.Note);
+            if (baseline.Mode is not (BatteryChargeMode.Normal or BatteryChargeMode.Conservation or BatteryChargeMode.RapidCharge))
+                return OperationResult<BatteryChargeMode>.Fail("BATTERY_BASELINE_UNKNOWN", "EnergyDrv charge policy could not be identified for recovery.");
             var target = enabled ? BatteryChargeMode.Conservation : BatteryChargeMode.Normal;
             if (baseline.Mode == target || (!enabled && baseline.Mode == BatteryChargeMode.RapidCharge))
                 return OperationResult<BatteryChargeMode>.Ok(baseline.Mode);
 
+            var anyWriteSucceeded = false;
             void WriteMode(BatteryChargeMode mode)
             {
                 uint[] selectors = mode switch
@@ -139,6 +146,7 @@ public static class EnergyDrvInterop
                     var input = selector;
                     if (!DeviceIoControl(handle, IoctlEnergyBatteryChargeMode, ref input, 4, out _, 4, out _, IntPtr.Zero))
                         throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+                    anyWriteSucceeded = true;
                 }
 
                 for (var attempt = 0; attempt < 6; attempt++)
@@ -158,6 +166,12 @@ public static class EnergyDrvInterop
             }
             catch (Exception error)
             {
+                if (!anyWriteSucceeded && error is System.ComponentModel.Win32Exception { NativeErrorCode: accessDenied })
+                {
+                    var current = ReadChargeMode(handle);
+                    if (current.Success && current.Mode == baseline.Mode)
+                        return OperationResult<BatteryChargeMode>.Fail("ACCESS_DENIED", error.Message);
+                }
                 try
                 {
                     WriteMode(baseline.Mode);

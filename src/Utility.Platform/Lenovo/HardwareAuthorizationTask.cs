@@ -16,7 +16,6 @@ public static class HardwareAuthorizationTask
     private const int HighestAvailable = 1;
     private const int ExecuteAction = 0;
     private const int CreateOrUpdateWithoutPrincipalAce = 0x16;
-    private const int FileNotFound = unchecked((int)0x80070002);
 
     public static bool Allows(ElevatedOperation operation) => operation is
         ElevatedOperation.ReadThermalSnapshot or ElevatedOperation.ApplyOwnerPowerPreset or
@@ -88,30 +87,31 @@ public static class HardwareAuthorizationTask
 
     internal static bool TryStart(string workerPath, string pipeName, string token)
     {
-        var sid = GetCurrentUserSid();
-        dynamic scheduler = Connect();
-        dynamic root = scheduler.GetFolder("\\");
         dynamic task;
         try
         {
+            var sid = GetCurrentUserSid();
+            dynamic scheduler = Connect();
+            dynamic root = scheduler.GetFolder("\\");
             task = root.GetTask(TaskName(sid));
+            dynamic definition = task.Definition;
+            if (!(bool)task.Enabled || (int)definition.Actions.Count != 1 ||
+                (int)definition.Principal.RunLevel != HighestAvailable ||
+                (int)definition.Principal.LogonType != InteractiveToken || ResolveSid((string)definition.Principal.UserId) != sid)
+                return false;
+
+            var directory = Path.GetDirectoryName(workerPath)!;
+            var launcher = Path.Combine(directory, LauncherName);
+            if (!MatchesLauncher(definition.Actions.Item(1), directory) || !File.Exists(launcher) ||
+                !ElevatedWorkerInstallation.HasConsistentSignature(directory, launcher))
+                return false;
         }
-        catch (COMException ex) when (ex.HResult == FileNotFound)
+        catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or
+                                   System.Security.SecurityException or IOException or IdentityNotMappedException or ArgumentException)
         {
+            // An unavailable or altered authorization is never used. The caller can still ask for UAC.
             return false;
         }
-
-        dynamic definition = task.Definition;
-        if ((int)definition.Actions.Count != 1 || (int)definition.Principal.RunLevel != HighestAvailable ||
-            (int)definition.Principal.LogonType != InteractiveToken || ResolveSid((string)definition.Principal.UserId) != sid)
-            throw new InvalidOperationException("The Utility hardware authorization task has an unexpected principal or action.");
-
-        var directory = Path.GetDirectoryName(workerPath)!;
-        var launcher = Path.Combine(directory, LauncherName);
-        dynamic action = definition.Actions.Item(1);
-        if (!MatchesLauncher(action, directory) || !File.Exists(launcher) ||
-            !ElevatedWorkerInstallation.HasConsistentSignature(directory, launcher))
-            throw new InvalidOperationException("The Utility hardware authorization task points to a different command.");
 
         task.Run(new[] { pipeName, token, Environment.ProcessId.ToString(CultureInfo.InvariantCulture) });
         return true;

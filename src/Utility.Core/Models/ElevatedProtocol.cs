@@ -16,7 +16,8 @@ public enum ElevatedOperation
     DeleteRestorePoints = 18,
     SetStartupEntryEnabled = 19,
     InstallLenovoDriver = 20,
-    CleanupLenovoDrivers = 21
+    CleanupLenovoDrivers = 21,
+    SetBatteryConservation = 22
 }
 
 /// <summary>One Windows System Restore point (rootdefault:SystemRestore).</summary>
@@ -43,6 +44,7 @@ public sealed record ElevatedRequest
     /// <summary>StableId of an existing startup entry (re-enumerated by the worker, never a raw path).</summary>
     public string? StartupEntryId { get; init; }
     public bool? StartupEnabled { get; init; }
+    public bool? BatteryConservationEnabled { get; init; }
     public string? LenovoPackageId { get; init; }
     public string? LenovoManifestHash { get; init; }
 }
@@ -63,4 +65,5 @@ public sealed record ElevatedResponse
     public RestorePointList? RestorePoints { get; init; }
     public LenovoDriverInstallResult? LenovoDriverInstall { get; init; }
     public LenovoDriverCleanupResult? LenovoDriverCleanup { get; init; }
+    public BatteryChargeMode? BatteryChargeMode { get; init; }
 }

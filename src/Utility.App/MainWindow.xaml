@@ -17,107 +17,111 @@
 
     <Grid x:Name="RootGrid" Background="{StaticResource BgPrimaryBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="236" />
+            <ColumnDefinition Width="232" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- ================= Sidebar ================= -->
-        <Border Grid.Column="0" Background="{StaticResource BgSidebarBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="12,0,12,14">
-                <!-- Brand -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="48" Margin="6,8,0,14">
-                    <Border Width="46" Height="46" CornerRadius="11" RenderOptions.BitmapScalingMode="HighQuality">
-                        <Border.Background>
-                            <ImageBrush Stretch="UniformToFill">
-                                <ImageBrush.ImageSource>
-                                    <BitmapImage UriSource="pack://application:,,,/Assets/UtilityBrand.png"
-                                                 DecodePixelWidth="192" CacheOption="OnLoad" />
-                                </ImageBrush.ImageSource>
-                            </ImageBrush>
-                        </Border.Background>
-                    </Border>
-                    <StackPanel VerticalAlignment="Center" Margin="11,0,0,0">
-                        <TextBlock FontSize="17" FontWeight="Bold" Text="{loc:Tr AppTitle}" />
-                    </StackPanel>
-                </StackPanel>
+        <!-- ================= Sidebar (shares the page background; the selected item is a raised white pill) ================= -->
+        <DockPanel Grid.Column="0" Margin="14,0,10,14">
+            <!-- Brand (sits in the draggable caption band) -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="44" Margin="6,12,0,12">
+                <Border Width="36" Height="36" CornerRadius="10" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center">
+                    <Border.Background>
+                        <ImageBrush Stretch="UniformToFill">
+                            <ImageBrush.ImageSource>
+                                <BitmapImage UriSource="pack://application:,,,/Assets/UtilityBrand.png"
+                                             DecodePixelWidth="128" CacheOption="OnLoad" />
+                            </ImageBrush.ImageSource>
+                        </ImageBrush>
+                    </Border.Background>
+                </Border>
+                <TextBlock FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,0" Text="{loc:Tr AppTitle}" />
+            </StackPanel>
 
-                <!-- Device card -->
-                <!-- Device card: the name is selectable; the copy icon fades in on hover and turns into a check after copying -->
-                <Border x:Name="DeviceCard" DockPanel.Dock="Bottom" Background="{StaticResource BgElevatedBrush}" CornerRadius="10" Padding="12,10,8,10">
+            <!-- Footer: device name and copy action -->
+            <ContentControl DockPanel.Dock="Bottom" Style="{StaticResource CardStyle}" Padding="14,12,8,12">
+                <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" Text="&#xE7F8;" />
-                                <TextBlock Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold" Text="{loc:Tr LblThisDevice}" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <ctl:SelectableTextBlock Margin="22,4,0,0" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                        <TextBlock Style="{StaticResource IconStyle}" FontSize="16" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE7F8;" />
+                        <StackPanel Grid.Column="1" Margin="10,0,4,0">
+                            <TextBlock Style="{StaticResource CaptionStyle}" Text="{loc:Tr LblThisDevice}" />
+                            <ctl:SelectableTextBlock FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"
                                                      Text="{Binding MachineBannerText}" TextTrimming="CharacterEllipsis"
                                                      ToolTip="{Binding MachineBannerText}" AutomationProperties.Name="{loc:Tr LblThisDevice}" />
                         </StackPanel>
-                        <Button x:Name="CopyDeviceButton" Grid.Column="1" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Center"
+                        <Button x:Name="CopyDeviceButton" Grid.Column="2" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Center"
                                 Content="&#xE8C8;" ToolTip="{loc:Tr TipCopyDevice}" AutomationProperties.Name="{loc:Tr TipCopyDevice}"
                                 Click="OnCopyDeviceClick" />
                     </Grid>
-                </Border>
+                </StackPanel>
+            </ContentControl>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
-                    <StackPanel>
-                        <!-- CommandParameter = page index (MainViewModel.Nav*), same order as the TabItems below -->
-                        <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE80F;" Content="{loc:Tr NavHome}"
-                                     IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=0}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="0" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,4,0,12">
+                <!-- CommandParameter = page index (MainViewModel.Nav*). ToolTip shows the keyboard shortcut (see MainWindow.xaml.cs).
+                     NavHighlight is the one raised pill behind the checked item; it slides between items (MoveNavHighlight). -->
+                <Grid x:Name="NavLayer" Margin="2,0,2,4">
+                <Grid x:Name="NavHighlight" VerticalAlignment="Top" Height="42" IsHitTestVisible="False" Opacity="0">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="NavHighlightOffset" />
+                    </Grid.RenderTransform>
+                    <Border CornerRadius="10" Background="{StaticResource BgSurfaceBrush}" Effect="{StaticResource RaisedShadow}" />
+                    <Border CornerRadius="10" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" />
+                </Grid>
+                <StackPanel x:Name="NavPanel">
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE80F;" Content="{loc:Tr NavHome}" ToolTip="Ctrl+1"
+                                 IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=0}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="0" />
 
-                        <TextBlock Style="{StaticResource NavGroupStyle}" Text="{loc:Tr NavGroupControl}" />
-                        <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xEC4A;" Content="{loc:Tr NavProfiles}"
-                                     IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=1}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="1" />
-                        <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE83F;" Content="{loc:Tr NavBattery}"
-                                     IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=3}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="3" />
+                    <TextBlock Style="{StaticResource NavGroupStyle}" Text="{loc:Tr NavGroupControl}" />
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xEC4A;" Content="{loc:Tr NavProfiles}" ToolTip="Ctrl+2"
+                                 IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=1}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="1" />
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE83F;" Content="{loc:Tr NavBattery}" ToolTip="Ctrl+3"
+                                 IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=3}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="3" />
 
-                        <TextBlock Style="{StaticResource NavGroupStyle}" Text="{loc:Tr NavGroupSystem}" />
-                        <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE74D;" Content="{loc:Tr NavCleanup}"
-                                     IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=5}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="5" />
-                        <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE71D;" Content="{loc:Tr NavSoftware}"
-                                     IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=6}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="6" />
-                        <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE950;" Content="{loc:Tr NavDrivers}"
-                                     IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=7}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="7" />
-                    </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
+                    <TextBlock Style="{StaticResource NavGroupStyle}" Text="{loc:Tr NavGroupSystem}" />
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE74D;" Content="{loc:Tr NavCleanup}" ToolTip="Ctrl+4"
+                                 IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=5}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="5" />
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE71D;" Content="{loc:Tr NavSoftware}" ToolTip="Ctrl+5"
+                                 IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=6}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="6" />
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="MainNav" Tag="&#xE950;" Content="{loc:Tr NavDrivers}" ToolTip="Ctrl+6"
+                                 IsChecked="{Binding SelectedNavIndex, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=7}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="7" />
+                </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </DockPanel>
 
         <!-- ================= Content ================= -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="44" />
+                <RowDefinition Height="40" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
             <!-- Title bar (draggable; caption buttons opt out of chrome hit testing) -->
-            <Grid Grid.Row="0">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                    <Button Style="{StaticResource CaptionButtonStyle}" WindowChrome.IsHitTestVisibleInChrome="True" Content="&#xE921;" Click="OnMinimizeClick" ToolTip="{loc:Tr TipMinimize}" />
-                    <Button x:Name="MaxRestoreButton" Style="{StaticResource CaptionButtonStyle}" WindowChrome.IsHitTestVisibleInChrome="True" Content="&#xE922;" Click="OnMaximizeClick" ToolTip="{loc:Tr TipMaximize}" />
-                    <Button Style="{StaticResource CloseCaptionButtonStyle}" WindowChrome.IsHitTestVisibleInChrome="True" Content="&#xE8BB;" Click="OnCloseClick" ToolTip="{loc:Tr TipClose}" />
-                </StackPanel>
-            </Grid>
+            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <Button Style="{StaticResource CaptionButtonStyle}" WindowChrome.IsHitTestVisibleInChrome="True" Content="&#xE921;" Click="OnMinimizeClick" ToolTip="{loc:Tr TipMinimize}" />
+                <Button x:Name="MaxRestoreButton" Style="{StaticResource CaptionButtonStyle}" WindowChrome.IsHitTestVisibleInChrome="True" Content="&#xE922;" Click="OnMaximizeClick" ToolTip="{loc:Tr TipMaximize}" />
+                <Button Style="{StaticResource CloseCaptionButtonStyle}" WindowChrome.IsHitTestVisibleInChrome="True" Content="&#xE8BB;" Click="OnCloseClick" ToolTip="{loc:Tr TipClose}" />
+            </StackPanel>
 
             <!-- Interrupted-operation recovery banner -->
-            <Border Grid.Row="1" Style="{StaticResource NoticeWarningStyle}" Margin="28,4,28,0"
+            <Border Grid.Row="1" Style="{StaticResource NoticeWarningStyle}" Margin="24,0,32,16"
                     Visibility="{Binding HasInterruptedOperation, Converter={StaticResource BoolToVis}}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="{loc:Tr BtnDismiss}" Command="{Binding DismissInterruptedOperationCommand}" Margin="12,0,0,0" VerticalAlignment="Center" />
                     <TextBlock DockPanel.Dock="Left" Style="{StaticResource IconStyle}" FontSize="18" Foreground="{StaticResource WarningBrush}" Text="&#xE7BA;" Margin="0,0,12,0" />
-                    <StackPanel>
+                    <StackPanel VerticalAlignment="Center">
                         <TextBlock FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" Text="{loc:Tr RecoveryBannerTitle}" />
                         <TextBlock Text="{Binding InterruptedOperationSummary}" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
                     </StackPanel>
@@ -125,30 +129,39 @@
             </Border>
 
             <!-- Pages are created on first navigation. -->
-            <Grid x:Name="PageHost" Grid.Row="2" Margin="28,6,20,0" TextElement.FontSize="13">
+            <Grid x:Name="PageHost" Grid.Row="2" Margin="24,0,26,0" TextElement.FontSize="14">
                 <Grid.RenderTransform>
                     <TranslateTransform x:Name="PageOffset" />
                 </Grid.RenderTransform>
-                <ContentPresenter x:Name="CurrentPage" />
+                <!-- Built pages stay here; switching only flips Visibility (no re-parenting, so no full re-layout).
+                     Pages not visited yet are built and laid out in idle time (see PrewarmPages). -->
+                <Grid x:Name="PageStack" />
             </Grid>
 
-            <!-- Action toast (bottom centre): shows what an operation did, then fades out on its own (see MainWindow.xaml.cs) -->
-            <Border x:Name="Toast" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="28,0,28,20"
-                    MaxWidth="620" Padding="14,10,8,10" CornerRadius="10" Background="{StaticResource ToastBgBrush}"
-                    BorderBrush="{StaticResource ToastBorderBrush}" BorderThickness="1"
-                    Opacity="0" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonUp="OnToastClick">
-                <Border.RenderTransform>
+            <!-- Action toast (bottom right): tone bar + icon follow success / problem, fades out on its own (see MainWindow.xaml.cs) -->
+            <Grid x:Name="Toast" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="32,0,30,26" MaxWidth="460"
+                  Opacity="0" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonUp="OnToastClick" AutomationProperties.LiveSetting="Polite">
+                <Grid.RenderTransform>
                     <TranslateTransform x:Name="ToastOffset" />
-                </Border.RenderTransform>
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.14" Color="#1B2130" />
-                </Border.Effect>
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource ToastIconBrush}" Text="&#xE73E;" Margin="0,0,10,0" />
-                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource IconStyle}" FontSize="10" Foreground="{StaticResource ToastMutedBrush}" Text="&#xE8BB;" Margin="14,0,4,0" />
-                    <TextBlock x:Name="ToastText" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="19" />
-                </DockPanel>
-            </Border>
+                </Grid.RenderTransform>
+                <Border CornerRadius="10" Background="{StaticResource ToastBgBrush}" Effect="{StaticResource PopupShadow}" />
+                <Border CornerRadius="10" Background="{StaticResource ToastBgBrush}" BorderBrush="{StaticResource ToastBorderBrush}" BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="4" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="ToastBar" CornerRadius="9,0,0,9" Background="{StaticResource SuccessBrush}" />
+                        <DockPanel Grid.Column="1" Margin="12,12,8,12">
+                            <TextBlock x:Name="ToastIcon" DockPanel.Dock="Left" Style="{StaticResource IconStyle}" FontSize="16" VerticalAlignment="Top" Margin="0,2,10,0"
+                                       Foreground="{StaticResource SuccessBrush}" Text="&#xE73E;" />
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource IconStyle}" FontSize="10" VerticalAlignment="Top" Margin="12,5,4,0"
+                                       Foreground="{StaticResource ToastMutedBrush}" Text="&#xE8BB;" />
+                            <TextBlock x:Name="ToastText" Foreground="{StaticResource TextPrimaryBrush}" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="21" />
+                        </DockPanel>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

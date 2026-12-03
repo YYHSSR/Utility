@@ -26,6 +26,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private bool _disposed;
     private bool _initialUiReady, _isTargetLegion;
     private readonly bool _isElevated = LenovoWmiProvider.IsProcessElevated();
+    private readonly bool _hasInstalledWorker = ElevatedWorkerClient.CanRequestElevationFromInstallation();
     private readonly SemaphoreSlim _nextSensorSample = new(0, 1);
     private bool _monitorAttempted, _monitorRunning, _monitorHasSample;
     private bool _batteryRefreshPending;
@@ -62,11 +63,10 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private string _liveThermalModeText = "--";
     private string _liveThermalNoteText = string.Empty;
     private string _liveWindowsPowerModeText = "--";
-    private string _liveAcStateText = "--";
 
     // F2 Battery
     private string _batteryChargeText = "--";
-    private string _batteryActivityText = "--";
+    private string _batteryActivityText = string.Empty;
     private string _batteryHealthText = "--";
     private string _batteryDesignCapText = "--";
     private string _batteryFullCapText = "--";
@@ -90,7 +90,6 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private string _gpuPstateText = "--";
     private string _cpuFanRpmText = "--";
     private string _gpuFanRpmText = "--";
-    private string _telemetryTimestampText = "--";
     private double _cpuUsagePercent = double.NaN;
     private double _memoryUsedPercent = double.NaN;
     private double _gpuUtilPercent = double.NaN;
@@ -101,7 +100,6 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private readonly Queue<double> _gpuHistoryBuffer = new();
     private IReadOnlyList<double> _cpuHistory = [];
     private IReadOnlyList<double> _gpuHistory = [];
-    private bool _isOnAcPower;
     private double _batteryChargePercent = double.NaN;
 
     // F4 Graphics
@@ -185,7 +183,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             parameter => !IsHardwareBusy && _batterySnapshot?.IsConservationWriteSupported == true &&
                          (parameter is "on" ? BatteryIsConservationOff : !BatteryIsConservationOff));
         RefreshAllCommand = Command(RefreshAllAsync);
-        EnableFirmwareSensorsCommand = new(() => RunSafelyAsync(RunSensorMonitorAsync), () => !_isElevated && !_monitorRunning);
+        EnableFirmwareSensorsCommand = new(() => RunSafelyAsync(RunSensorMonitorAsync), () => ShowFirmwareAuthorization);
 
         ManualRefreshTelemetryCommand = Command(() => RefreshTelemetryAsync(allowWakeDgpu: true));
         RefreshGraphicsCommand = Command(() => RefreshGraphicsAsync(allowElevation: true));
@@ -273,7 +271,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public RelayCommand NavigateCommand { get; }
     public AsyncRelayCommand RefreshAllCommand { get; }
     public AsyncRelayCommand EnableFirmwareSensorsCommand { get; }
-    public string FirmwareMonitorText => Loc.Get(_monitorHasSample || _isElevated ? "MsgSensorsEnabled" : "BtnEnableFirmwareSensors");
+    public bool ShowFirmwareAuthorization => _isTargetLegion && _hasInstalledWorker && !_isElevated && !_monitorRunning;
     public AsyncRelayCommand DismissInterruptedOperationCommand { get; }
     public RelayCommand SelectProfileCommand { get; }
     public AsyncRelayCommand SaveProfileDraftCommand { get; }
@@ -352,10 +350,6 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         ? Loc.Get("ProfileGamingName")
         : Loc.Get("ProfileDailyName");
 
-    public string AppVersionText { get; } =
-        "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0");
-
-    public bool IsOnAcPower { get => _isOnAcPower; set => SetField(ref _isOnAcPower, value); }
     public double BatteryChargePercent { get => _batteryChargePercent; set => SetField(ref _batteryChargePercent, value); }
     public double CpuUsagePercent { get => _cpuUsagePercent; set => SetField(ref _cpuUsagePercent, value); }
     public double MemoryUsedPercent { get => _memoryUsedPercent; set => SetField(ref _memoryUsedPercent, value); }
@@ -367,7 +361,6 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public string LiveThermalModeText { get => _liveThermalModeText; set => SetField(ref _liveThermalModeText, value); }
     public string LiveThermalNoteText { get => _liveThermalNoteText; set => SetField(ref _liveThermalNoteText, value); }
     public string LiveWindowsPowerModeText { get => _liveWindowsPowerModeText; set => SetField(ref _liveWindowsPowerModeText, value); }
-    public string LiveAcStateText { get => _liveAcStateText; set => SetField(ref _liveAcStateText, value); }
     public string BatteryChargeText { get => _batteryChargeText; set => SetField(ref _batteryChargeText, value); }
     public string BatteryActivityText { get => _batteryActivityText; set => SetField(ref _batteryActivityText, value); }
     public string BatteryHealthText { get => _batteryHealthText; set => SetField(ref _batteryHealthText, value); }
@@ -402,7 +395,6 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public string GpuPstateText { get => _gpuPstateText; set => SetField(ref _gpuPstateText, value); }
     public string CpuFanRpmText { get => _cpuFanRpmText; set => SetField(ref _cpuFanRpmText, value); }
     public string GpuFanRpmText { get => _gpuFanRpmText; set => SetField(ref _gpuFanRpmText, value); }
-    public string TelemetryTimestampText { get => _telemetryTimestampText; set => SetField(ref _telemetryTimestampText, value); }
 
     public string EffectiveGraphicsText { get => _effectiveGraphicsText; set => SetField(ref _effectiveGraphicsText, value); }
     public string PendingGraphicsText { get => _pendingGraphicsText; set => SetField(ref _pendingGraphicsText, value); }
@@ -444,6 +436,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         await RunOnUiAsync(() =>
         {
             _isTargetLegion = identity.IsTargetLegion83JJ;
+            UpdateFirmwareAuthorization();
             // Sidebar device card shows the Windows computer name (e.g. LAPTOP-XXXX).
             MachineBannerText = Environment.MachineName;
             _pauseGpuOnBattery = _settings.PauseGpuPollingOnBattery;
@@ -559,7 +552,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         if (SelectedNavIndex is NavDashboard or NavProfiles)
         {
-            if (_isTargetLegion && !_isElevated && !_monitorAttempted)
+            if (ShowFirmwareAuthorization && !_monitorAttempted)
                 EnableFirmwareSensorsCommand.Execute(null);
             else if (_monitorRunning && _nextSensorSample.CurrentCount == 0)
                 _nextSensorSample.Release();
@@ -602,10 +595,6 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             MemoryShortText = $"{memory.UsedGb:F1} / {memory.TotalGb:F1} GB";
             MemoryUsageText = $"{MemoryShortText} ({memory.UsedPercent:F0}%)";
         }
-        var ac = Win32BatteryInterop.IsAcOnlineQuick();
-        LiveAcStateText = Loc.Get(ac ? "MsgAcOnline" : "MsgOnBattery");
-        IsOnAcPower = ac;
-        TelemetryTimestampText = DateTime.Now.ToString("HH:mm:ss");
         if (_monitorHasSample && Environment.TickCount64 - _lastSensorTick > 4500)
             CpuTempText = CpuFanRpmText = GpuFanRpmText = "--";
         if (_lastDetailTick != 0 && Environment.TickCount64 - _lastDetailTick > 4500)
@@ -618,6 +607,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private async Task RunSensorMonitorAsync()
     {
         _monitorAttempted = _monitorRunning = true;
+        UpdateFirmwareAuthorization();
         var ct = _lifetime.Token;
         try
         {
@@ -626,30 +616,39 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
                 {
                     if (_disposed)
                         return;
-                    var firstSample = !_monitorHasSample;
                     _monitorHasSample = true;
                     _lastSensorTick = Environment.TickCount64;
                     CpuTempText = sample.CpuTemperatureC is int cpu ? $"{cpu} °C" : Loc.Get("LblUnavailable");
                     CpuFanRpmText = sample.CpuFanRpm is int fan ? $"{fan} RPM" : Loc.Get("LblUnavailable");
                     GpuFanRpmText = sample.GpuFanRpm is int gpuFan ? $"{gpuFan} RPM" : Loc.Get("LblUnavailable");
-                    if (firstSample)
-                        RaisePropertyChanged(nameof(FirmwareMonitorText));
                     if (thermal is not null && !IsHardwareBusy && thermal.CapturedAtUtc > _lastHardwareWriteUtc &&
                         (_latestThermalSnapshot?.CapturedAtUtc > thermal.CapturedAtUtc) != true)
                         ApplyThermalSnapshotToUi(thermal);
                 }), token => _nextSensorSample.WaitAsync(token), ct), ct);
             if (!ct.IsCancellationRequested && !response.Success)
-                StatusMessage = response.WasCancelled ? Loc.Get("MsgSensorsDenied") : Loc.Format("MsgSensorsFailed", response.Message ?? response.ErrorCode ?? string.Empty);
+            {
+                StatusMessage = Loc.Get(response.WasCancelled ? "MsgSensorsDenied" : "MsgSensorsFailed");
+                if (!response.WasCancelled)
+                    await _stateStore.AppendDiagnosticAsync("firmware-monitor", $"{response.ErrorCode}: {response.Message}", ct);
+            }
         }
         finally
         {
             _monitorRunning = _monitorHasSample = false;
             if (!_disposed)
             {
-                CpuTempText = CpuFanRpmText = GpuFanRpmText = Loc.Get("LblNeedsAdmin");
-                RaisePropertyChanged(nameof(FirmwareMonitorText));
+                CpuTempText = CpuFanRpmText = GpuFanRpmText = FirmwareAuthorizationText;
+                UpdateFirmwareAuthorization();
             }
         }
+    }
+
+    private string FirmwareAuthorizationText => _isTargetLegion && _hasInstalledWorker ? Loc.Get("LblNeedsAdmin") : "--";
+
+    private void UpdateFirmwareAuthorization()
+    {
+        RaisePropertyChanged(nameof(ShowFirmwareAuthorization));
+        EnableFirmwareSensorsCommand.RaiseCanExecuteChanged();
     }
 
     private void SelectProfile(string profileId)
@@ -920,15 +919,14 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         {
             ProfileSeedFactory.DailyId => Loc.Get("ProfileDailyName"),
             ProfileSeedFactory.GamingId => Loc.Get("ProfileGamingName"),
-            _ => snap.IsVerifiedLiveRead ? snap.ThermalMode.ToString() : Loc.Get(!_isElevated && !_monitorHasSample ? "LblNeedsAdmin" : "LblUnavailable")
+            _ => snap.IsVerifiedLiveRead ? snap.ThermalMode.ToString()
+                : !_isElevated && !_monitorHasSample ? FirmwareAuthorizationText : Loc.Get("LblUnavailable")
         };
         LiveThermalNoteText = snap.LivePowerValues is not null
             ? Loc.Format("MsgPowerLiveRead", snap.CapturedAtUtc.LocalDateTime.ToString("HH:mm:ss"))
             : snap.IsVerifiedLiveRead ? Loc.Get("MsgPowerCustomOnly") : snap.StatusNote;
         // Show only the active power plan's own (localized) name, e.g. "平衡".
         LiveWindowsPowerModeText = string.IsNullOrWhiteSpace(snap.ActivePowerSchemeName) ? "--" : snap.ActivePowerSchemeName;
-        LiveAcStateText = snap.IsOnAcPower ? Loc.Get("MsgAcOnline") : Loc.Get("MsgOnBattery");
-        IsOnAcPower = snap.IsOnAcPower;
 
         var liveMap = snap.LivePowerValues?.AsFieldMap();
         foreach (var row in ProfileFields)
@@ -957,14 +955,12 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             SetConservationCommand.RaiseCanExecuteChanged();
             BatteryChargeText = snap.ChargePercent is not null ? $"{snap.ChargePercent}%" : Loc.Get("LblUnavailable");
             BatteryChargePercent = snap.ChargePercent is { } pct ? pct : double.NaN;
-            IsOnAcPower = snap.IsAcOnline;
             BatteryActivityText = snap.Activity switch
             {
                 BatteryChargeActivity.Charging => Loc.Get("MsgBatteryCharging"),
                 BatteryChargeActivity.Critical => Loc.Get("MsgBatteryCritical"),
                 BatteryChargeActivity.Discharging => Loc.Get("MsgOnBattery"),
-                BatteryChargeActivity.IdleOnAc => Loc.Get("MsgAcOnline"),
-                _ => Loc.Get(snap.IsAcOnline ? "MsgAcOnline" : "MsgOnBattery")
+                _ => string.Empty
             };
             BatteryHealthText = snap.HealthPercent is not null ? $"{snap.HealthPercent:F2}%" : Loc.Get("LblUnavailable");
             BatteryDesignCapText = snap.DesignCapacityMwh is not null ? $"{snap.DesignCapacityMwh:N0} mWh" : Loc.Get("LblUnavailable");
@@ -1093,14 +1089,14 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     private static string DisplayUnit(string unit) => unit == "C" ? "°C" : unit;
 
-    private static string FormatReading<T>(SensorReading<T> reading, string format) where T : struct =>
+    private string FormatReading<T>(SensorReading<T> reading, string format) where T : struct =>
         reading.Status switch
         {
             SensorStatus.Valid when reading.Value is double d => $"{d.ToString(format)} {DisplayUnit(reading.Unit)}",
             SensorStatus.Valid when reading.Value is int i => $"{i} {DisplayUnit(reading.Unit)}",
             SensorStatus.PausedOnBattery => Loc.Get("MsgPausedOnBattery"),
             SensorStatus.PausedInIntegratedMode => Loc.Get("MsgPausedInIntegratedMode"),
-            SensorStatus.RequiresElevation => Loc.Get("LblNeedsAdmin"),
+            SensorStatus.RequiresElevation => FirmwareAuthorizationText,
             SensorStatus.Stale or SensorStatus.Sleeping => "--",
             _ => Loc.Get("LblUnavailable")
         };

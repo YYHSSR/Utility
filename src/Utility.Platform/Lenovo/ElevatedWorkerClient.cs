@@ -26,8 +26,16 @@ public sealed class ElevatedWorkerClient
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 
+    public static bool CanRequestElevationFromInstallation()
+    {
+        var directory = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        return !string.IsNullOrEmpty(programFiles) && Providers.DiskCleanupService.IsChild(directory, programFiles) &&
+               File.Exists(Path.Combine(directory, "Utility.ElevatedWorker.exe"));
+    }
+
     public Task<ElevatedResponse> ExecuteRequestAsync(ElevatedRequest requestWithoutToken, CancellationToken ct = default) =>
-        ExecuteInternalAsync(requestWithoutToken, ct);
+        Task.Run(() => ExecuteInternalAsync(requestWithoutToken, ct));
 
     public Task<ElevatedResponse> MonitorFirmwareSensorsAsync(Func<FirmwareSensorSample, LiveThermalSnapshot?, Task> receive,
         Func<CancellationToken, Task> waitForNextSample, CancellationToken ct) =>
@@ -56,6 +64,9 @@ public sealed class ElevatedWorkerClient
     private async Task<ElevatedResponse> ExecuteInternalAsync(ElevatedRequest templateRequest, CancellationToken ct,
         Func<StreamReader, StreamWriter, Task<ElevatedResponse>>? monitor = null)
     {
+        if (ct.IsCancellationRequested)
+            return CancelledBeforeLaunch();
+
         var directory = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
         var workerPath = Path.Combine(directory, "Utility.ElevatedWorker.exe");
         if (!Enum.IsDefined(templateRequest.Operation))
@@ -95,17 +106,19 @@ public sealed class ElevatedWorkerClient
 
         var pipeName = $"UtilityWorker_{Guid.NewGuid():N}";
         var authToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        var pipeSecurity = CreateRestrictedPipeSecurity();
-
-        await using var pipeServer = NamedPipeServerStreamAcl.Create(
-            pipeName,
-            PipeDirection.InOut,
-            maxNumberOfServerInstances: 1,
-            PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous,
-            inBufferSize: 65536,
-            outBufferSize: 65536,
-            pipeSecurity);
+        NamedPipeServerStream server;
+        try
+        {
+            server = NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.InOut, 1,
+                PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 65536, 65536, CreateRestrictedPipeSecurity());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return new ElevatedResponse { ErrorCode = "ELEVATION_START_FAILED", Message = ex.Message };
+        }
+        await using var pipeServer = server;
+        if (ct.IsCancellationRequested)
+            return CancelledBeforeLaunch();
 
         Process? proc = null;
         bool scheduled;
@@ -243,6 +256,13 @@ public sealed class ElevatedWorkerClient
             }
         }
     }
+
+    private static ElevatedResponse CancelledBeforeLaunch() => new()
+    {
+        WasCancelled = true,
+        ErrorCode = "USER_CANCELLED",
+        Message = "The operation was cancelled before the helper started."
+    };
 
     private static async Task SendCoolingStopAsync(StreamWriter writer, CancellationToken stop,
         CancellationToken responseComplete)

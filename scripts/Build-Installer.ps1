@@ -4,7 +4,11 @@ param(
     [string] $InnoCompiler,
 
     [Parameter(Mandatory)]
-    [string] $HardwareLauncherCompiler
+    [string] $HardwareLauncherCompiler,
+
+    [string] $OutputDirectory,
+
+    [switch] $DirectLaunch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,11 +18,16 @@ $gcc = (Get-Item -LiteralPath $HardwareLauncherCompiler).FullName
 $appProject = Join-Path $repo 'src\Utility.App\Utility.App.csproj'
 [xml] $app = Get-Content -LiteralPath $appProject
 $version = $app.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
-$output = Join-Path $repo 'publish'
-$staging = Join-Path $output ('setup-staging-' + [guid]::NewGuid().ToString('N'))
+$output = if ($OutputDirectory) {
+    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+} else {
+    Join-Path $repo 'publish'
+}
+$buildRoot = Join-Path $repo 'publish'
+$staging = Join-Path $buildRoot ('setup-staging-' + [guid]::NewGuid().ToString('N'))
 
 try {
-    New-Item -Path $staging -ItemType Directory | Out-Null
+    New-Item -Path $output, $staging -ItemType Directory -Force | Out-Null
     $publishArgs = @('publish', $appProject, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
         "-p:Version=$version", "-p:HardwareLauncherCompiler=$gcc", '-o', $staging)
     dotnet @publishArgs
@@ -60,12 +69,15 @@ try {
     }
 
     $definition = Join-Path $repo 'installer\Utility.iss'
-    & $inno /Q "/DAppVersion=$version" "/DPayloadDir=$staging" "/O$output" $definition
+    $innoArgs = @('/Q', "/DAppVersion=$version", "/DPayloadDir=$staging", "/O$output")
+    if ($DirectLaunch) { $innoArgs += '/DDirectLaunch' }
+    & $inno @innoArgs $definition
     if ($LASTEXITCODE -ne 0) {
         throw "Inno Setup compilation failed with exit code $LASTEXITCODE."
     }
 
-    $installer = Join-Path $output "Utility-$version-win-x64-Setup.exe"
+    $suffix = if ($DirectLaunch) { '' } else { '-Setup' }
+    $installer = Join-Path $output "Utility-$version-win-x64$suffix.exe"
     $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $(Split-Path -Leaf $installer)" | Set-Content -LiteralPath "$installer.sha256" -Encoding ascii
     Get-Item -LiteralPath $installer, "$installer.sha256"
@@ -73,8 +85,8 @@ try {
 finally {
     if (Test-Path -LiteralPath $staging) {
         $resolvedStaging = (Resolve-Path -LiteralPath $staging).ProviderPath
-        $resolvedOutput = (Resolve-Path -LiteralPath $output).ProviderPath
-        if ((Split-Path -Parent $resolvedStaging) -eq $resolvedOutput -and
+        $resolvedBuildRoot = (Resolve-Path -LiteralPath $buildRoot).ProviderPath
+        if ((Split-Path -Parent $resolvedStaging) -eq $resolvedBuildRoot -and
             (Split-Path -Leaf $resolvedStaging) -match '^setup-staging-[0-9a-f]{32}$') {
             Remove-Item -LiteralPath $resolvedStaging -Recurse -Force
         }

@@ -17,6 +17,7 @@ public sealed record SettingsLoadResult(
 public sealed partial class JsonStateStore
 {
     private const int MaxLogLines = 500;
+    internal const string UnreadableJournalOperationId = "unreadable-journal";
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -92,12 +93,36 @@ public sealed partial class JsonStateStore
         try
         {
             Directory.CreateDirectory(_baseDirectory);
-            if (TryDeserializeFile<OperationJournalState>(JournalPath, out var journal) && journal is not null)
+            try
             {
-                return journal;
+                await using var stream = new FileStream(JournalPath, FileMode.Open, FileAccess.Read,
+                    FileShare.Read | FileShare.Delete, 4096, useAsync: true);
+                var journal = await JsonSerializer.DeserializeAsync<OperationJournalState>(stream, JsonOptions, ct).ConfigureAwait(false);
+                if (journal is { SchemaVersion: 1, History: not null } &&
+                    (journal.ActiveInProgress is null || (journal.ActiveInProgress.Status == OperationStatus.InProgress &&
+                     !string.IsNullOrWhiteSpace(journal.ActiveInProgress.OperationId))))
+                    return journal;
+            }
+            catch (FileNotFoundException)
+            {
+                return new OperationJournalState();
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+            {
+                // A possibly unfinished operation must not be lost because its journal cannot be read.
             }
 
-            return new OperationJournalState();
+            return new OperationJournalState
+            {
+                ActiveInProgress = new OperationJournalEntry
+                {
+                    OperationId = UnreadableJournalOperationId,
+                    OperationType = "操作日志无法读取",
+                    TargetDescription = Path.GetFileName(JournalPath),
+                    Status = OperationStatus.InProgress,
+                    StartedUtc = DateTimeOffset.UtcNow
+                }
+            };
         }
         finally
         {
@@ -208,15 +233,19 @@ public sealed partial class JsonStateStore
     {
         var tempPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";
         var json = JsonSerializer.Serialize(payload, JsonOptions);
-        await using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true))
-        await using (var writer = new StreamWriter(stream))
+        try
         {
-            await writer.WriteAsync(json.AsMemory(), ct).ConfigureAwait(false);
-            await writer.FlushAsync(ct).ConfigureAwait(false);
-            await stream.FlushAsync(ct).ConfigureAwait(false);
-        }
+            await using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+                await JsonSerializer.SerializeAsync(stream, payload, JsonOptions, ct).ConfigureAwait(false);
 
-        File.Move(tempPath, targetPath, overwrite: true);
+            ct.ThrowIfCancellationRequested();
+            File.Move(tempPath, targetPath, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(tempPath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     [GeneratedRegex(@"(?i)\b(SerialNumber|MachineSerial|Password|Token|Secret|Credential|ApiKey)\s*[:=]\s*[^\s,;]+")]

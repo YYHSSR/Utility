@@ -4,280 +4,298 @@
              xmlns:loc="clr-namespace:Utility.App.Localization"
              xmlns:ctl="clr-namespace:Utility.App.Controls">
     <UserControl.Resources>
-        <Style x:Key="GaugeCardStyle" TargetType="Border" BasedOn="{StaticResource CardBorderStyle}">
-            <Setter Property="Padding" Value="16,16,16,14" />
+        <!-- Metric tile pieces -->
+        <Style x:Key="TileTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+        </Style>
+        <Style x:Key="TileValueStyle" TargetType="TextBlock" BasedOn="{StaticResource MetricLargeStyle}">
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="DockPanel.Dock" Value="Right" />
+        </Style>
+        <Style x:Key="ReadingLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource MutedLabelStyle}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="ReadingValueStyle" TargetType="TextBlock" BasedOn="{StaticResource NumberStyle}">
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="DockPanel.Dock" Value="Right" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
         <Style x:Key="ReadingRowStyle" TargetType="DockPanel">
-            <Setter Property="Margin" Value="2,6,2,0" />
+            <Setter Property="Margin" Value="0,0,0,7" />
         </Style>
-        <Style x:Key="ReadingValueStyle" TargetType="TextBlock">
-            <Setter Property="DockPanel.Dock" Value="Right" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="Margin" Value="10,0,0,0" />
-        </Style>
-        <Style x:Key="GaugeValueStyle" TargetType="TextBlock" BasedOn="{StaticResource MetricLargeStyle}">
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="FontSize" Value="26" />
+        <!-- Label / value row in the mode card -->
+        <Style x:Key="InfoRowStyle" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
     </UserControl.Resources>
 
-    <!-- Single-screen layout (no page scrolling): fixed rows on top, the trend/storage row takes the rest. -->
-    <Grid Margin="0,0,8,6">
+    <!-- Bento layout on one screen: mode card (left, tall), 2x2 metric tiles (right), trend + storage (bottom).
+         The grid follows the viewport height; below MinHeight (very short windows) the page scrolls instead of clipping. -->
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto">
+    <Grid MinHeight="680" Height="{Binding ViewportHeight, ElementName=PageScroll}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" MinHeight="150" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-            <!-- Header -->
-            <DockPanel Grid.Row="0" Margin="0,0,0,14">
-                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource PrimaryButtonStyle}" Tag="&#xE72C;"
-                        Content="{loc:Tr BtnRefreshAll}" Command="{Binding RefreshAllCommand}" />
-                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,12,0" Style="{StaticResource MutedLabelStyle}" ToolTip="{loc:Tr LblLastUpdated}" Text="{Binding TelemetryTimestampText}" />
-                <StackPanel Orientation="Horizontal">
-                    <ContentControl Style="{StaticResource PageIconStyle}" Tag="&#xE80F;" />
-                    <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Text="{loc:Tr HomeTitle}" />
-                </StackPanel>
-            </DockPanel>
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Margin="0,0,8,0" Tag="&#xE72E;" Content="{loc:Tr BtnEnableFirmwareSensors}"
+                        Command="{Binding EnableFirmwareSensorsCommand}"
+                        Visibility="{Binding ShowFirmwareAuthorization, Converter={StaticResource BoolToVis}}" />
+                <Button Tag="&#xE72C;" Content="{loc:Tr BtnRefreshAll}" ToolTip="F5" Command="{Binding RefreshAllCommand}" />
+            </StackPanel>
+            <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Text="{loc:Tr HomeTitle}" />
+        </DockPanel>
 
-            <!-- Hero: live mode, profile switch and cooling actions in one row -->
-            <Border Grid.Row="1" CornerRadius="14" Padding="22,16" Margin="0,0,0,12" Background="{StaticResource HeroGradientBrush}"
-                    BorderBrush="{StaticResource HeroBorderBrush}" BorderThickness="1">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.6*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,20,0" VerticalAlignment="Center">
-                        <!-- Label like the other two columns; the raw mode text only appears when it is not one of the two profiles (e.g. 需管理员) -->
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Foreground="{StaticResource HeroMutedBrush}" Text="{loc:Tr LblPerformanceMode}" />
-                            <ctl:SelectableTextBlock Margin="8,0,0,0" Foreground="{StaticResource HeroMutedBrush}" Text="{Binding LiveThermalModeText}">
-                                <ctl:SelectableTextBlock.Style>
-                                    <Style TargetType="ctl:SelectableTextBlock" BasedOn="{StaticResource MutedLabelStyle}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ActiveProfileId}" Value="{x:Null}">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ctl:SelectableTextBlock.Style>
-                            </ctl:SelectableTextBlock>
-                        </StackPanel>
-                        <WrapPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource SegmentHostStyle}" Background="#B3FFFFFF" Margin="0,0,10,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <ctl:StateRadioButton Style="{StaticResource SegmentStyle}" Content="{loc:Tr ProfileDailyName}" Tag="&#xE706;"
-                                                 IsChecked="{Binding ActiveProfileId, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=daily}"
-                                                 Command="{Binding ApplyProfilePowerCommand}" CommandParameter="daily" />
-                                    <ctl:StateRadioButton Style="{StaticResource SegmentStyle}" Content="{loc:Tr ProfileGamingName}" Tag="&#xE7FC;"
-                                                 IsChecked="{Binding ActiveProfileId, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=gaming}"
-                                                 Command="{Binding ApplyProfilePowerCommand}" CommandParameter="gaming" />
-                                </StackPanel>
-                            </Border>
-                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="{loc:Tr BtnCooling}" Tag="&#xE9CA;" ToolTip="{loc:Tr TipCooling}"
-                                    Command="{Binding StartCoolingCommand}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <Button Content="{loc:Tr BtnStopCooling}" Tag="&#xE71A;" Background="#CCFFFFFF" VerticalAlignment="Center"
-                                    Command="{Binding StopCoolingCommand}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                        <Style.Triggers>
-                                            <Trigger Property="IsEnabled" Value="False">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </WrapPanel>
+        <Grid Grid.Row="1" Margin="0,0,0,22">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.1*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="16" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="16" />
+                <RowDefinition Height="*" MinHeight="150" />
+            </Grid.RowDefinitions>
+
+            <!-- ===== Performance mode (tall card) ===== -->
+            <ContentControl Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" Style="{StaticResource CardStyle}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                        <ctl:SelectableTextBlock DockPanel.Dock="Right" Foreground="{StaticResource WarningBrush}" Text="{Binding LiveThermalModeText}" VerticalAlignment="Center">
+                            <!-- Raw live state only when it is not one of the two profiles (e.g. 需管理员) -->
+                            <ctl:SelectableTextBlock.Style>
+                                <Style TargetType="ctl:SelectableTextBlock" BasedOn="{StaticResource CaptionStyle}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveProfileId}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ctl:SelectableTextBlock.Style>
+                        </ctl:SelectableTextBlock>
+                        <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" Text="{loc:Tr LblPerformanceMode}" />
+                    </DockPanel>
+
+                    <!-- Cooling: the card's action, pinned to the bottom -->
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Button Style="{StaticResource PrimaryButtonStyle}" Content="{loc:Tr BtnCooling}" Tag="&#xE9CA;" ToolTip="{loc:Tr TipCooling}"
+                                HorizontalAlignment="Stretch" Command="{Binding StartCoolingCommand}" />
+                        <Button Content="{loc:Tr BtnStopCooling}" Tag="&#xE71A;" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                                Command="{Binding StopCoolingCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                     </StackPanel>
-                    <Border Grid.Column="1" BorderBrush="{StaticResource HeroDividerBrush}" BorderThickness="1,0,0,0" Padding="20,0,12,0">
-                        <StackPanel VerticalAlignment="Center">
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Foreground="{StaticResource HeroMutedBrush}" Text="{loc:Tr LblWindowsPowerMode}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MetricValueStyle}" Text="{Binding LiveWindowsPowerModeText}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="2" BorderBrush="{StaticResource HeroDividerBrush}" BorderThickness="1,0,0,0" Padding="20,0,0,0">
-                        <StackPanel VerticalAlignment="Center">
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Foreground="{StaticResource HeroMutedBrush}" Text="{loc:Tr LblPowerSource}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <ctl:SelectableTextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding LiveAcStateText}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" Foreground="{StaticResource HeroMutedBrush}" Margin="0,6,0,0" Text="{Binding BatteryConservationText}"
-                                       Visibility="{Binding BatteryConservationText, Converter={StaticResource EmptyToCollapsed}}" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
 
-            <!-- Gauges: ring + two readings each -->
-            <UniformGrid Grid.Row="2" Columns="4" Margin="-7,0">
-                <Border Style="{StaticResource GaugeCardStyle}" Margin="7,0,7,12">
                     <StackPanel>
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE950;" />
-                            <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" Text="{loc:Tr LblCpu}" />
+                        <ctl:StateRadioButton Style="{StaticResource OptionCardStyle}" Content="{loc:Tr ProfileDailyName}" Tag="&#xE706;"
+                                              IsChecked="{Binding ActiveProfileId, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=daily}"
+                                              Command="{Binding ApplyProfilePowerCommand}" CommandParameter="daily" />
+                        <ctl:StateRadioButton Style="{StaticResource OptionCardStyle}" Content="{loc:Tr ProfileGamingName}" Tag="&#xE7FC;" Margin="0,8,0,0"
+                                              IsChecked="{Binding ActiveProfileId, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=gaming}"
+                                              Command="{Binding ApplyProfilePowerCommand}" CommandParameter="gaming" />
+
+                        <Border Height="1" Background="{StaticResource BorderSubtleBrush}" Margin="0,18,0,16" />
+
+                        <DockPanel Style="{StaticResource InfoRowStyle}">
+                            <ctl:SelectableTextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="{Binding LiveWindowsPowerModeText}" />
+                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblWindowsPowerMode}" />
                         </DockPanel>
-                        <Grid Width="92" Height="92" Margin="0,8,0,6">
-                            <ctl:RingGauge Target="{Binding CpuUsagePercent}" StrokeWidth="9" TrackBrush="{StaticResource GaugeTrackBrush}" ValueBrush="{StaticResource GaugeCpuBrush}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource GaugeValueStyle}" VerticalAlignment="Center" Text="{Binding CpuUsagePercent, Converter={StaticResource PercentText}}" />
-                        </Grid>
+                        <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" Margin="0,-4,0,14" HorizontalAlignment="Right"
+                                                 Text="{Binding BatteryConservationText}"
+                                                 Visibility="{Binding BatteryConservationText, Converter={StaticResource EmptyToCollapsed}}" />
+                    </StackPanel>
+                </DockPanel>
+            </ContentControl>
+
+            <!-- ===== CPU ===== -->
+            <ContentControl Grid.Row="0" Grid.Column="2" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <DockPanel>
+                        <ctl:SelectableTextBlock Style="{StaticResource TileValueStyle}" Text="{Binding CpuUsagePercent, Converter={StaticResource PercentText}}" />
+                        <ContentControl Style="{StaticResource MetricIconStyle}" Tag="&#xE950;" Background="{StaticResource BlueSoftBrush}" Foreground="{StaticResource SeriesCpuBrush}" />
+                        <ctl:SelectableTextBlock Style="{StaticResource TileTitleStyle}" Text="{loc:Tr LblCpu}" />
+                    </DockPanel>
+                    <ProgressBar Margin="0,12,0,14" Maximum="100" Foreground="{StaticResource SeriesCpuBrush}"
+                                 ctl:SmoothRange.Target="{Binding CpuUsagePercent, Converter={StaticResource NanToZero}}" />
+                    <StackPanel>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding CpuTempText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblTemperature}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblTemperature}" />
                         </DockPanel>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding CpuFanRpmText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblFan}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblFan}" />
                         </DockPanel>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding CpuPowerText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblPower}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblPower}" />
                         </DockPanel>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource GaugeCardStyle}" Margin="7,0,7,12">
+                </StackPanel>
+            </ContentControl>
+
+            <!-- ===== GPU ===== -->
+            <ContentControl Grid.Row="0" Grid.Column="4" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <DockPanel>
+                        <ctl:SelectableTextBlock Style="{StaticResource TileValueStyle}" Text="{Binding GpuUtilPercent, Converter={StaticResource PercentText}}" />
+                        <ContentControl Style="{StaticResource MetricIconStyle}" Tag="&#xE7F4;" Background="{StaticResource VioletSoftBrush}" Foreground="{StaticResource SeriesGpuBrush}" />
+                        <ctl:SelectableTextBlock Style="{StaticResource TileTitleStyle}" Text="{loc:Tr LblGpu}" ToolTip="{Binding GpuNameText}" />
+                    </DockPanel>
+                    <ProgressBar Margin="0,12,0,14" Maximum="100" Foreground="{StaticResource SeriesGpuBrush}"
+                                 ctl:SmoothRange.Target="{Binding GpuUtilPercent, Converter={StaticResource NanToZero}}" />
                     <StackPanel>
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE7F4;" />
-                            <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" Text="{loc:Tr LblGpu}" ToolTip="{Binding GpuNameText}" />
-                        </DockPanel>
-                        <Grid Width="92" Height="92" Margin="0,8,0,6">
-                            <ctl:RingGauge Target="{Binding GpuUtilPercent}" StrokeWidth="9" TrackBrush="{StaticResource GaugeTrackBrush}" ValueBrush="{StaticResource GaugeGpuBrush}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource GaugeValueStyle}" VerticalAlignment="Center" Text="{Binding GpuUtilPercent, Converter={StaticResource PercentText}}" />
-                        </Grid>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding GpuTempText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblTemperature}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblTemperature}" />
                         </DockPanel>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding GpuFanRpmText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblFan}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblFan}" />
                         </DockPanel>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding GpuPowerText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblPower}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblPower}" />
                         </DockPanel>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding GpuVramText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblVram}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblVram}" />
                         </DockPanel>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource GaugeCardStyle}" Margin="7,0,7,12">
+                </StackPanel>
+            </ContentControl>
+
+            <!-- ===== Memory ===== -->
+            <ContentControl Grid.Row="2" Grid.Column="2" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <DockPanel>
+                        <ctl:SelectableTextBlock Style="{StaticResource TileValueStyle}" Text="{Binding MemoryUsedPercent, Converter={StaticResource PercentText}}" />
+                        <ContentControl Style="{StaticResource MetricIconStyle}" Tag="&#xE964;" Background="{StaticResource PinkSoftBrush}" Foreground="{StaticResource SeriesMemBrush}" />
+                        <ctl:SelectableTextBlock Style="{StaticResource TileTitleStyle}" Text="{loc:Tr LblMemory}" />
+                    </DockPanel>
+                    <ProgressBar Margin="0,12,0,14" Maximum="100" Foreground="{StaticResource SeriesMemBrush}"
+                                 ctl:SmoothRange.Target="{Binding MemoryUsedPercent, Converter={StaticResource NanToZero}}" />
                     <StackPanel>
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE964;" />
-                            <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" Text="{loc:Tr LblMemory}" />
-                        </DockPanel>
-                        <Grid Width="92" Height="92" Margin="0,8,0,6">
-                            <ctl:RingGauge Target="{Binding MemoryUsedPercent}" StrokeWidth="9" TrackBrush="{StaticResource GaugeTrackBrush}" ValueBrush="{StaticResource GaugeMemBrush}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource GaugeValueStyle}" VerticalAlignment="Center" Text="{Binding MemoryUsedPercent, Converter={StaticResource PercentText}}" />
-                        </Grid>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding MemoryShortText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblUsed}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblUsed}" />
                         </DockPanel>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding DiskActivePercent, Converter={StaticResource PercentText}}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblDiskActivity}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblDiskActivity}" />
                         </DockPanel>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource GaugeCardStyle}" Margin="7,0,7,12">
+                </StackPanel>
+            </ContentControl>
+
+            <!-- ===== Battery ===== -->
+            <ContentControl Grid.Row="2" Grid.Column="4" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <DockPanel>
+                        <ctl:SelectableTextBlock Style="{StaticResource TileValueStyle}" Text="{Binding BatteryChargePercent, Converter={StaticResource PercentText}}" />
+                        <ContentControl Style="{StaticResource MetricIconStyle}" Tag="&#xE83F;" Background="{StaticResource GreenSoftBrush}" Foreground="{StaticResource SeriesBatteryBrush}" />
+                        <ctl:SelectableTextBlock Style="{StaticResource TileTitleStyle}" Text="{loc:Tr LblBattery}" />
+                    </DockPanel>
+                    <ProgressBar Margin="0,12,0,14" Maximum="100" Foreground="{StaticResource SeriesBatteryBrush}"
+                                 ctl:SmoothRange.Target="{Binding BatteryChargePercent, Converter={StaticResource NanToZero}}" />
                     <StackPanel>
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE83F;" />
-                            <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" Text="{loc:Tr LblBattery}" />
-                        </DockPanel>
-                        <Grid Width="92" Height="92" Margin="0,8,0,6">
-                            <ctl:RingGauge Target="{Binding BatteryChargePercent}" StrokeWidth="9" TrackBrush="{StaticResource GaugeTrackBrush}" ValueBrush="{StaticResource GaugeBatteryBrush}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource GaugeValueStyle}" VerticalAlignment="Center" Text="{Binding BatteryChargePercent, Converter={StaticResource PercentText}}" />
-                        </Grid>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
-                            <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Foreground="{StaticResource SuccessBrush}" Text="{Binding BatteryHealthText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblBatteryHealth}" />
+                            <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Foreground="{StaticResource SuccessTextBrush}" Text="{Binding BatteryHealthText}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblBatteryHealth}" />
                         </DockPanel>
                         <DockPanel Style="{StaticResource ReadingRowStyle}">
                             <ctl:SelectableTextBlock Style="{StaticResource ReadingValueStyle}" Text="{Binding BatteryCycleText}" />
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr LblCycleCount}" />
+                            <TextBlock Style="{StaticResource ReadingLabelStyle}" Text="{loc:Tr LblCycleCount}" />
                         </DockPanel>
                     </StackPanel>
-                </Border>
-            </UniformGrid>
+                </StackPanel>
+            </ContentControl>
 
-            <!-- Trend + storage: fills the remaining height -->
-            <Grid Grid.Row="3">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" />
-                    <ColumnDefinition Width="14" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0">
-                    <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" />
-                                <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" Margin="5,0,14,0" Text="{loc:Tr LblCpu}" />
-                                <Ellipse Width="8" Height="8" Fill="{StaticResource SuccessBrush}" />
-                                <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" Margin="5,0,0,0" Text="{loc:Tr LblGpu}" />
-                            </StackPanel>
-                            <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" Text="{loc:Tr LblLiveTrend}" />
-                        </DockPanel>
-                        <Border MinHeight="80" Background="{StaticResource ChartBgBrush}" CornerRadius="8" ClipToBounds="True">
-                            <Grid Margin="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="42" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid Grid.Column="0" Margin="0,0,6,0">
-                                    <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Text="100%" />
-                                    <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Text="50%" />
-                                    <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Text="0%" />
-                                </Grid>
-                                <Grid Grid.Column="1" Margin="0,5,0,5" ClipToBounds="True">
-                                    <Rectangle Height="1" VerticalAlignment="Top" Fill="{StaticResource ChartGridBrush}" />
-                                    <Rectangle Height="1" VerticalAlignment="Center" Fill="{StaticResource ChartGridBrush}" />
-                                    <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{StaticResource ChartAxisBrush}" />
-                                    <ctl:Sparkline Values="{Binding GpuHistory}" Stroke="{StaticResource SuccessColor}" Capacity="120" />
-                                    <ctl:Sparkline Values="{Binding CpuHistory}" Stroke="{StaticResource AccentColor}" Capacity="120" />
-                                </Grid>
-                            </Grid>
-                        </Border>
+            <!-- ===== Load trend (wide) ===== -->
+            <ContentControl Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource CardStyle}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="12" Height="3" CornerRadius="1.5" Background="{StaticResource SeriesCpuBrush}" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource CaptionStyle}" Margin="6,0,16,0" Text="{loc:Tr LblCpu}" />
+                            <Border Width="12" Height="3" CornerRadius="1.5" Background="{StaticResource SeriesGpuBrush}" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource CaptionStyle}" Margin="6,0,0,0" Text="{loc:Tr LblGpu}" />
+                        </StackPanel>
+                        <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" Text="{loc:Tr LblLiveTrend}" />
                     </DockPanel>
-                </Border>
-                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Margin="0">
-                    <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xEDA2;" />
-                            <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0" Text="{loc:Tr LblStorage}" />
-                        </DockPanel>
-                        <!-- Scrolls inside the card only when there are more drives than fit. -->
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid MinHeight="70">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Style="{StaticResource CaptionStyle}" FontFamily="{StaticResource NumberFont}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,0,0" Text="100%" />
+                            <TextBlock Style="{StaticResource CaptionStyle}" FontFamily="{StaticResource NumberFont}" HorizontalAlignment="Right" VerticalAlignment="Center" Text="50%" />
+                            <TextBlock Style="{StaticResource CaptionStyle}" FontFamily="{StaticResource NumberFont}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,-2" Text="0%" />
+                        </Grid>
+                        <Grid Grid.Column="1" Margin="0,5,0,5" ClipToBounds="True">
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{StaticResource ChartGridBrush}" />
+                            <Rectangle Height="1" VerticalAlignment="Center" Fill="{StaticResource ChartGridBrush}" />
+                            <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{StaticResource ChartAxisBrush}" />
+                            <ctl:Sparkline Values="{Binding GpuHistory}" Stroke="{StaticResource SeriesGpuColor}" Capacity="120" />
+                            <ctl:Sparkline Values="{Binding CpuHistory}" Stroke="{StaticResource SeriesCpuColor}" Capacity="120" />
+                        </Grid>
+                    </Grid>
+                </DockPanel>
+            </ContentControl>
+
+            <!-- ===== Storage ===== -->
+            <ContentControl Grid.Row="4" Grid.Column="4" Style="{StaticResource CardStyle}">
+                <DockPanel>
+                    <ctl:SelectableTextBlock DockPanel.Dock="Top" Style="{StaticResource CardHeaderStyle}" Text="{loc:Tr LblStorage}" />
+                    <!-- Scrolls inside the card only when there are more drives than fit. -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding DiskCapacities}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Margin="0,4,0,12">
+                                    <StackPanel Margin="0,0,0,14">
                                         <DockPanel>
-                                            <ctl:SelectableTextBlock DockPanel.Dock="Right" Style="{StaticResource MutedLabelStyle}">
+                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionStyle}" FontFamily="{StaticResource NumberFont}" VerticalAlignment="Center">
                                                 <Run Text="{Binding UsedGb, StringFormat=F0, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding TotalGb, StringFormat=F0, Mode=OneWay}" /><Run Text=" GB" />
-                                            </ctl:SelectableTextBlock>
+                                            </TextBlock>
                                             <ctl:SelectableTextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
                                                 <Run Text="{Binding DriveLetter, Mode=OneWay}" /><Run Text=" " /><Run Foreground="{StaticResource TextSecondaryBrush}" FontWeight="Normal" Text="{Binding VolumeLabel, Mode=OneWay}" />
                                             </ctl:SelectableTextBlock>
                                         </DockPanel>
-                                        <ProgressBar Margin="0,8,0,0" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}" Foreground="{StaticResource CyanBrush}" />
+                                        <ProgressBar Margin="0,8,0,0" Maximum="100" ctl:SmoothRange.Target="{Binding UsedPercent}" Foreground="{StaticResource SeriesDiskBrush}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        </ScrollViewer>
-                    </DockPanel>
-                </Border>
-            </Grid>
+                    </ScrollViewer>
+                </DockPanel>
+            </ContentControl>
+        </Grid>
     </Grid>
+    </ScrollViewer>
 </UserControl>

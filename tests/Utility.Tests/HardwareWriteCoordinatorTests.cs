@@ -135,6 +135,33 @@ public sealed class HardwareWriteCoordinatorTests : IDisposable
         Assert.Equal(OperationStatus.Acknowledged, Assert.Single((await store.LoadJournalAsync()).History).Status);
     }
 
+    [Theory]
+    [InlineData("{ invalid json")]
+    [InlineData("{}")]
+    public async Task UnreadableJournalBlocksWritesUntilAcknowledgedAndPreservesOriginal(string damaged)
+    {
+        var store = new JsonStateStore(_tempDir);
+        Directory.CreateDirectory(store.BaseDirectory);
+        await File.WriteAllTextAsync(store.JournalPath, damaged);
+        var hardware = new SimulatedLenovoHardwareProvider();
+        var coordinator = new HardwareWriteCoordinator(hardware, store, new ProfileValidationService());
+
+        var pending = Assert.IsType<OperationJournalEntry>(await coordinator.GetInterruptedOperationAsync());
+        var result = await coordinator.ApplyOwnerPowerPresetAsync(ProfileSeedFactory.GamingId);
+        Assert.Equal("RECOVERY_PENDING", result.ErrorCode);
+        var fields = await coordinator.ApplyPowerFieldsAsync(
+            ProfileSeedFactory.CreatePristineReference(ProfileSeedFactory.GamingId), VerifiedContracts());
+        Assert.Equal(OperationStatus.FailedBeforeWrite, fields.Status);
+        var mode = await coordinator.SetStockThermalModeAsync(ThermalMode.Balanced);
+        Assert.Equal(OperationStatus.FailedBeforeWrite, mode.Status);
+        Assert.Equal(0, hardware.WriteCallsCount);
+        Assert.Equal(damaged, await File.ReadAllTextAsync(store.JournalPath));
+
+        await coordinator.DismissInterruptedOperationAsync(pending.OperationId, "Reviewed");
+        Assert.Null(await coordinator.GetInterruptedOperationAsync());
+        Assert.Equal(damaged, await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(_tempDir, "*.unreadable"))));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

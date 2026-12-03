@@ -3,42 +3,39 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:Utility.App.Localization"
              xmlns:ctl="clr-namespace:Utility.App.Controls">
-    <Grid Margin="0,0,8,6">
+    <Grid Margin="0,0,0,22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0" Margin="0,0,0,16">
-            <StackPanel Orientation="Horizontal">
-                <ContentControl Style="{StaticResource PageIconStyle}" Tag="&#xE71D;" />
-                <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Text="{loc:Tr NavSoftware}" />
-            </StackPanel>
-        </DockPanel>
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" Text="{loc:Tr NavSoftware}" />
+        </StackPanel>
 
         <TabControl Grid.Row="1" Style="{StaticResource PillTabControlStyle}">
             <!-- Installed software with uninstall + leftover check (own CleanupViewModel instance) -->
             <TabItem Header="{loc:Tr TabInstalledApps}">
-                <Grid DataContext="{Binding UninstallContext}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <Border Style="{StaticResource TableCardStyle}" Margin="0">
-                        <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="10,10,10,8">
+                <ContentControl Style="{StaticResource TableCardStyle}" Margin="0" DataContext="{Binding UninstallContext}">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Style="{StaticResource TableToolbarStyle}">
+                            <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Tag="&#xE72C;" Content="{loc:Tr CleanupRefreshApps}" Command="{Binding RefreshAppsCommand}" Margin="0,0,8,0" />
-                                    <Button Content="{loc:Tr CleanupScanLeftovers}" Command="{Binding ScanResidualCommand}" Margin="0,0,8,0" />
-                                    <Button Style="{StaticResource PrimaryButtonStyle}" Tag="&#xE74D;" Content="{loc:Tr CleanupUninstallSelected}" Command="{Binding UninstallCommand}" />
+                                    <Button Style="{StaticResource ToolButtonStyle}" Tag="&#xE72C;" Command="{Binding RefreshAppsCommand}" Margin="0,0,8,0"
+                                            ToolTip="{loc:Tr CleanupRefreshApps}" AutomationProperties.Name="{loc:Tr CleanupRefreshApps}" />
+                                    <Button Tag="&#xE721;" Content="{loc:Tr CleanupScanLeftovers}" Command="{Binding ScanResidualCommand}" Margin="0,0,8,0" />
+                                    <Button Style="{StaticResource DangerButtonStyle}" Tag="&#xE74D;" Content="{loc:Tr CleanupUninstallSelected}" Command="{Binding UninstallCommand}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal">
                                     <Grid Width="260">
-                                        <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Padding="32,6,8,6"
+                                        <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Padding="34,0,10,0"
                                                  AutomationProperties.Name="{loc:Tr CleanupSearchApps}" ToolTip="{loc:Tr CleanupSearchApps}" />
                                         <TextBlock Style="{StaticResource IconStyle}" FontSize="13" HorizontalAlignment="Left" Margin="11,0,0,0"
                                                    Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE721;" IsHitTestVisible="False" />
+                                        <!-- Placeholder while the search box is empty -->
+                                        <TextBlock Style="{StaticResource CaptionStyle}" FontSize="14" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="35,0,0,0"
+                                                   Text="{loc:Tr CleanupSearchApps}" IsHitTestVisible="False"
+                                                   Visibility="{Binding Search, Converter={StaticResource EmptyToCollapsed}, ConverterParameter=invert}" />
                                     </Grid>
                                     <CheckBox Style="{StaticResource ToggleSwitchStyle}" Margin="18,0,0,0" VerticalAlignment="Center"
                                               Content="{loc:Tr ShowComponents}" ToolTip="{loc:Tr TipShowComponents}"
@@ -46,12 +43,15 @@
                                     <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="{Binding ComponentSummary}" />
                                 </StackPanel>
                             </DockPanel>
-                            <Grid>
+                        </Border>
+                        <ProgressBar DockPanel.Dock="Top" Height="2" Background="Transparent" IsIndeterminate="{Binding IsBusy}"
+                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                        <Grid>
                             <DataGrid ItemsSource="{Binding AppRows}" SelectedItem="{Binding SelectedApp}"
                                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                                 <DataGrid.Columns>
                                     <!-- One click ticks or clears the app; ticked apps are uninstalled together. -->
-                                    <DataGridTemplateColumn Header="{loc:Tr CleanupSelectColumn}" Width="60" SortMemberPath="Selected">
+                                    <DataGridTemplateColumn Header="{loc:Tr CleanupSelectColumn}" Width="68" SortMemberPath="Selected">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -65,8 +65,8 @@
                                             <DataTemplate>
                                                 <DockPanel LastChildFill="True" VerticalAlignment="Center"
                                                            Loaded="OnAppIconLoaded" DataContextChanged="OnAppIconContextChanged">
-                                                    <Grid Width="22" Height="22" Margin="0,0,8,0">
-                                                        <TextBlock Text="&#xECAA;" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Grid Width="22" Height="22" Margin="0,0,10,0">
+                                                        <TextBlock Text="&#xECAA;" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TextTertiaryBrush}">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource IconStyle}">
                                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -86,69 +86,78 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="{loc:Tr ColPublisher}" Binding="{Binding Publisher}" Width="1.4*" />
-                                    <DataGridTextColumn Header="{loc:Tr ColVersion}" Binding="{Binding Version}" Width="*" />
-                                    <DataGridTextColumn Header="{loc:Tr CleanupAppType}" Binding="{Binding Type}" Width="90" />
+                                    <DataGridTextColumn Header="{loc:Tr ColPublisher}" Binding="{Binding Publisher}" Width="1.4*" ElementStyle="{StaticResource MutedCellTextStyle}" />
+                                    <DataGridTextColumn Header="{loc:Tr ColVersion}" Binding="{Binding Version}" Width="*" ElementStyle="{StaticResource NumberCellTextStyle}" />
+                                    <DataGridTextColumn Header="{loc:Tr CleanupAppType}" Binding="{Binding Type}" Width="96" ElementStyle="{StaticResource MutedCellTextStyle}" />
                                 </DataGrid.Columns>
                             </DataGrid>
-                                <!-- Empty state: nothing matches the search (shown once the list has loaded) -->
-                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0" IsHitTestVisible="False">
-                                    <StackPanel.Style>
-                                        <Style TargetType="StackPanel">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding AppRows.Count}" Value="0" />
-                                                        <Condition Binding="{Binding IsBusy}" Value="False" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </MultiDataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </StackPanel.Style>
-                                    <TextBlock Style="{StaticResource IconStyle}" FontSize="30" HorizontalAlignment="Center" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE721;" />
-                                    <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="{loc:Tr EmptyNoApps}" />
-                                    <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="{loc:Tr EmptyNoAppsHint}" />
-                                </StackPanel>
-                            </Grid>
-                        </DockPanel>
-                    </Border>
-
-                    <ProgressBar Grid.Row="1" Height="3" Margin="0,8,0,0" IsIndeterminate="{Binding IsBusy}"
-                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-                </Grid>
+                            <!-- Empty state: nothing matches the search (shown once the list has loaded) -->
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0" IsHitTestVisible="False">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding AppRows.Count}" Value="0" />
+                                                    <Condition Binding="{Binding IsBusy}" Value="False" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <Border Style="{StaticResource EmptyStateDiscStyle}">
+                                    <TextBlock Style="{StaticResource IconStyle}" FontSize="22" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE721;" />
+                                </Border>
+                                <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="{loc:Tr EmptyNoApps}" />
+                                <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="{loc:Tr EmptyNoAppsHint}" />
+                            </StackPanel>
+                        </Grid>
+                    </DockPanel>
+                </ContentControl>
             </TabItem>
 
             <TabItem Header="{loc:Tr TabStartupEntries}">
-                <Border Style="{StaticResource TableCardStyle}" Margin="0">
+                <ContentControl Style="{StaticResource TableCardStyle}" Margin="0">
                     <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="10,10,10,8">
-                            <Button DockPanel.Dock="Right" Tag="&#xE8A7;" Content="{loc:Tr BtnOpenWindowsStartup}" Command="{Binding OpenWindowsStartupCommand}" />
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <CheckBox Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Content="{loc:Tr ShowScheduledTasks}"
-                                          ToolTip="{loc:Tr TipShowScheduledTasks}" IsChecked="{Binding ShowScheduledTasks, Mode=TwoWay}" />
-                                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="{Binding ScheduledTaskSummary}" />
-                            </StackPanel>
-                        </DockPanel>
+                        <Border DockPanel.Dock="Top" Style="{StaticResource TableToolbarStyle}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Tag="&#xE8A7;" Content="{loc:Tr BtnOpenWindowsStartup}" Command="{Binding OpenWindowsStartupCommand}" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <CheckBox Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Content="{loc:Tr ShowScheduledTasks}"
+                                              ToolTip="{loc:Tr TipShowScheduledTasks}" IsChecked="{Binding ShowScheduledTasks, Mode=TwoWay}" />
+                                    <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="{Binding ScheduledTaskSummary}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                         <DataGrid ItemsSource="{Binding StartupEntries}">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="{loc:Tr ColEnabled}" Width="80" SortMemberPath="IsEnabled">
+                                <DataGridTemplateColumn Header="{loc:Tr ColEnabled}" Width="84" SortMemberPath="IsEnabled">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <CheckBox Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0"
+                                            <CheckBox Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0"
                                                       IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       IsEnabled="{Binding IsIdle}" AutomationProperties.Name="{Binding Name}" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="{loc:Tr ColName}" Binding="{Binding Name}" Width="1.3*" />
-                                <DataGridTextColumn Header="{loc:Tr ColSource}" Binding="{Binding Source, Converter={StaticResource LocalizedEnum}, ConverterParameter=StartupSource}" Width="*" />
-                                <DataGridTextColumn Header="{loc:Tr ColTarget}" Binding="{Binding CommandOrTarget}" Width="2.4*" />
+                                <DataGridTextColumn Header="{loc:Tr ColName}" Binding="{Binding Name}" Width="1.3*" ElementStyle="{StaticResource CellTextStyle}" />
+                                <DataGridTextColumn Header="{loc:Tr ColSource}" Binding="{Binding Source, Converter={StaticResource LocalizedEnum}, ConverterParameter=StartupSource}" Width="*"
+                                                    ElementStyle="{StaticResource MutedCellTextStyle}" />
+                                <DataGridTemplateColumn Header="{loc:Tr ColTarget}" Width="2.4*" SortMemberPath="CommandOrTarget"
+                                                        ClipboardContentBinding="{Binding CommandOrTarget}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource MutedCellTextStyle}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                                       Text="{Binding CommandOrTarget}" ToolTip="{Binding CommandOrTarget}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
-                </Border>
+                </ContentControl>
             </TabItem>
         </TabControl>
     </Grid>

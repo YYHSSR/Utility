@@ -23,6 +23,9 @@ public sealed class StartupGuardTests
         try
         {
             run.SetValue(name, "\"C:\\NoSuch\\fixture.exe\" --autostart");
+            Assert.Equal("STARTUP_USER_SCOPE",
+                WindowsSoftwareProvider.SetMachineStartupEntryEnabledDirect(stableId, false).ErrorCode);
+            Assert.Null(approved.GetValue(name));
             Assert.True(WindowsSoftwareProvider.SetStartupEntryEnabledDirect(stableId, false).Success);
             Assert.True(IsDisabled(approved, name));
 

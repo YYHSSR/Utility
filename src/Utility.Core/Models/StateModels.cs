@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Utility.Core.Models;
 
 /// <summary>Outcome of a serialized hardware write operation.</summary>
@@ -55,6 +57,7 @@ public sealed record OperationJournalEntry
 /// <summary>Top-level journal file supporting interrupted-operation detection on startup.</summary>
 public sealed record OperationJournalState
 {
+    [JsonRequired]
     public int SchemaVersion { get; init; } = 1;
     public OperationJournalEntry? ActiveInProgress { get; init; }
     public IReadOnlyList<OperationJournalEntry> History { get; init; } = [];

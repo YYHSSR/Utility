@@ -10,7 +10,7 @@
         <DataTemplate x:Key="SelectableFilesTable">
             <DataGrid ItemsSource="{Binding}" CanUserAddRows="False">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="{loc:Tr CleanupSelectColumn}" Width="60">
+                    <DataGridTemplateColumn Header="{loc:Tr CleanupSelectColumn}" Width="68">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -19,9 +19,9 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Binding="{Binding Path}" Width="3*" />
-                    <DataGridTextColumn Header="{loc:Tr CleanupSizeColumn}" Binding="{Binding Size}" Width="100" />
-                    <DataGridTextColumn Header="{loc:Tr CleanupEvidenceColumn}" Binding="{Binding Evidence}" Width="1.3*" />
+                    <DataGridTextColumn Header="{loc:Tr CleanupPathColumn}" Binding="{Binding Path}" Width="3*" ElementStyle="{StaticResource CellTextStyle}" />
+                    <DataGridTextColumn Header="{loc:Tr CleanupSizeColumn}" Binding="{Binding Size}" Width="104" ElementStyle="{StaticResource NumberCellTextStyle}" />
+                    <DataGridTextColumn Header="{loc:Tr CleanupEvidenceColumn}" Binding="{Binding Evidence}" Width="1.3*" ElementStyle="{StaticResource MutedCellTextStyle}" />
                 </DataGrid.Columns>
             </DataGrid>
         </DataTemplate>
@@ -30,9 +30,13 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+        <Style x:Key="BusyBarStyle" TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+            <Setter Property="Height" Value="2" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
     </UserControl.Resources>
 
-    <Grid Margin="0,0,8,6">
+    <Grid Margin="0,0,0,22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -41,99 +45,120 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+        <DockPanel Grid.Row="0" Margin="0,0,0,20">
             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource PrimaryButtonStyle}" Tag="&#xE74D;"
                     Content="{loc:Tr BtnQuickCleanup}" ToolTip="{loc:Tr TipQuickCleanup}" Command="{Binding QuickCleanupCommand}" />
-            <StackPanel Orientation="Horizontal">
-                <ContentControl Style="{StaticResource PageIconStyle}" Tag="&#xE74D;" />
-                <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Text="{loc:Tr NavCleanup}" />
+            <StackPanel Margin="0,0,24,0">
+                <ctl:SelectableTextBlock Style="{StaticResource PageTitleStyle}" Text="{loc:Tr NavCleanup}" />
             </StackPanel>
         </DockPanel>
 
-        <!-- Automatic part: memory + cache -->
-        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="8"
-                Visibility="{Binding HasRun, Converter={StaticResource BoolToVis}}">
+        <!-- One-click result: memory + cache -->
+        <ContentControl Grid.Row="1" Style="{StaticResource CardStyle}" Padding="0" Margin="0,0,0,16"
+                        Visibility="{Binding HasRun, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <UniformGrid Columns="2">
-                    <DockPanel Margin="10,6">
-                        <ContentControl DockPanel.Dock="Left" Style="{StaticResource MetricIconStyle}" Tag="&#xE964;" Margin="0,0,12,0"
-                                        Background="{StaticResource VioletSoftBrush}" Foreground="{StaticResource Accent2Brush}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <DockPanel Margin="20,16">
+                        <ContentControl DockPanel.Dock="Left" Style="{StaticResource MetricIconStyle}" Tag="&#xE964;" Margin="0,0,14,0"
+                                        Background="{StaticResource PinkSoftBrush}" Foreground="{StaticResource SeriesMemBrush}" />
                         <StackPanel VerticalAlignment="Center">
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr QcMemory}" />
+                            <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" Text="{loc:Tr QcMemory}" />
                             <ctl:SelectableTextBlock FontWeight="SemiBold" Margin="0,2,0,0" Text="{Binding MemoryText}" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
-                    <DockPanel Margin="10,6">
-                        <ContentControl DockPanel.Dock="Left" Style="{StaticResource MetricIconStyle}" Tag="&#xE74D;" Margin="0,0,12,0"
+                    <Border Grid.Column="1" Width="1" Margin="0,14" Background="{StaticResource BorderSubtleBrush}" />
+                    <DockPanel Grid.Column="2" Margin="20,16">
+                        <ContentControl DockPanel.Dock="Left" Style="{StaticResource MetricIconStyle}" Tag="&#xE74D;" Margin="0,0,14,0"
                                         Background="{StaticResource CyanSoftBrush}" Foreground="{StaticResource CyanBrush}" />
                         <StackPanel VerticalAlignment="Center">
-                            <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Text="{loc:Tr QcCache}" />
+                            <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" Text="{loc:Tr QcCache}" />
                             <ctl:SelectableTextBlock FontWeight="SemiBold" Margin="0,2,0,0" Text="{Binding CacheText}" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
-                </UniformGrid>
-                <ProgressBar Grid.Row="1" Height="3" Margin="10,6,10,2" IsIndeterminate="{Binding IsCleaning}"
+                </Grid>
+                <ProgressBar Grid.Row="1" Style="{StaticResource BusyBarStyle}" Margin="14,0,14,4" IsIndeterminate="{Binding IsCleaning}"
                              Visibility="{Binding IsCleaning, Converter={StaticResource BoolToVis}}" />
             </Grid>
-        </Border>
+        </ContentControl>
 
         <!-- Categories -->
-        <Border Grid.Row="2" Style="{StaticResource SegmentHostStyle}" Margin="0,0,0,12">
+        <Border Grid.Row="2" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,16">
             <StackPanel Orientation="Horizontal">
-                <RadioButton Style="{StaticResource SegmentStyle}" Content="{loc:Tr QcTabSystem}" GroupName="CleanupTabs" Tag="&#xEDA2;"
+                <RadioButton Style="{StaticResource UnderlineTabStyle}" Content="{loc:Tr QcTabSystem}" GroupName="CleanupTabs" Tag="&#xEDA2;"
                              IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=system}"
                              Command="{Binding ChangePageCommand}" CommandParameter="system" />
-                <RadioButton Style="{StaticResource SegmentStyle}" Content="{loc:Tr CleanupDuplicates}" GroupName="CleanupTabs" Tag="&#xE8C8;"
+                <RadioButton Style="{StaticResource UnderlineTabStyle}" Content="{loc:Tr CleanupDuplicates}" GroupName="CleanupTabs" Tag="&#xE8C8;"
                              IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=duplicate}"
                              Command="{Binding ChangePageCommand}" CommandParameter="duplicate" />
-                <RadioButton Style="{StaticResource SegmentStyle}" Content="{loc:Tr CleanupLarge}" GroupName="CleanupTabs" Tag="&#xE8A5;"
+                <RadioButton Style="{StaticResource UnderlineTabStyle}" Content="{loc:Tr CleanupLarge}" GroupName="CleanupTabs" Tag="&#xE8A5;"
                              IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=large}"
                              Command="{Binding ChangePageCommand}" CommandParameter="large" />
             </StackPanel>
         </Border>
 
-        <!-- C 盘清理: cleaned temp/cache files + System Restore points -->
+        <!-- C drive: cleaned temp/cache files + System Restore points -->
         <Grid Grid.Row="3" Visibility="{Binding Page, Converter={StaticResource EqualsToVis}, ConverterParameter=system}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" MinHeight="160" />
+                <RowDefinition Height="16" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Style="{StaticResource TableCardStyle}" Margin="0,0,0,12">
+            <ContentControl Style="{StaticResource TableCardStyle}">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="14,12,14,8">
-                        <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0,0,14,0" Text="{loc:Tr QcTempCard}" />
-                        <ctl:SelectableTextBlock Style="{StaticResource SectionSummaryStyle}" Text="{Binding TempSummary}" />
-                    </DockPanel>
-                    <DataGrid ItemsSource="{Binding TempRows}">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Path}" Width="3*" />
-                            <DataGridTextColumn Header="{loc:Tr CleanupSizeColumn}" Binding="{Binding Size}" Width="100" />
-                            <DataGridTextColumn Header="{loc:Tr ColState}" Binding="{Binding Evidence}" Width="110" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-            </Border>
-
-            <Border Grid.Row="1" Style="{StaticResource TableCardStyle}" Margin="0">
-                <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="14,12,14,8">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Tag="&#xEA18;" Content="{loc:Tr QcRestoreLoad}" Command="{Binding LoadRestorePointsCommand}" Margin="0,0,8,0" />
-                            <Button Tag="&#xE74D;" Content="{loc:Tr QcRestoreDelete}" Command="{Binding DeleteRestorePointsCommand}" />
+                    <Border DockPanel.Dock="Top" Style="{StaticResource TableToolbarStyle}">
+                        <DockPanel>
+                            <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0,0,14,0" VerticalAlignment="Center" Text="{loc:Tr QcTempCard}" />
+                            <ctl:SelectableTextBlock Style="{StaticResource SectionSummaryStyle}" Text="{Binding TempSummary}" />
+                        </DockPanel>
+                    </Border>
+                    <Grid>
+                        <DataGrid ItemsSource="{Binding TempRows}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{loc:Tr CleanupPathColumn}" Binding="{Binding Path}" Width="3*" ElementStyle="{StaticResource CellTextStyle}" />
+                                <DataGridTextColumn Header="{loc:Tr CleanupSizeColumn}" Binding="{Binding Size}" Width="104" ElementStyle="{StaticResource NumberCellTextStyle}" />
+                                <DataGridTextColumn Header="{loc:Tr ColState}" Binding="{Binding Evidence}" Width="120" ElementStyle="{StaticResource MutedCellTextStyle}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <!-- Empty state: the one-click cleanup has not run yet -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,36,0,0"
+                                    Visibility="{Binding HasRun, Converter={StaticResource InverseBoolToVis}}">
+                            <Border Style="{StaticResource EmptyStateDiscStyle}">
+                                <TextBlock Style="{StaticResource IconStyle}" FontSize="22" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE74D;" />
+                            </Border>
+                            <TextBlock Margin="0,14,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="{loc:Tr EmptyCleanupTitle}" />
+                            <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" Text="{loc:Tr EmptyCleanupHint}" />
                         </StackPanel>
-                        <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0,0,14,0" VerticalAlignment="Center" Text="{loc:Tr QcRestoreCard}" />
-                        <ctl:SelectableTextBlock Style="{StaticResource SectionSummaryStyle}" Text="{Binding RestoreSummary}" />
-                    </DockPanel>
-                    <ProgressBar DockPanel.Dock="Top" Height="3" Margin="14,0,14,6" IsIndeterminate="{Binding IsRestoreBusy}"
+                    </Grid>
+                </DockPanel>
+            </ContentControl>
+
+            <ContentControl Grid.Row="2" Style="{StaticResource TableCardStyle}" Padding="0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource TableToolbarStyle}" BorderThickness="0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Tag="&#xEA18;" Content="{loc:Tr QcRestoreLoad}" Command="{Binding LoadRestorePointsCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource DangerButtonStyle}" Tag="&#xE74D;" Content="{loc:Tr QcRestoreDelete}" Command="{Binding DeleteRestorePointsCommand}" />
+                            </StackPanel>
+                            <ctl:SelectableTextBlock Style="{StaticResource CardHeaderStyle}" Margin="0,0,14,0" VerticalAlignment="Center" Text="{loc:Tr QcRestoreCard}" />
+                            <ctl:SelectableTextBlock Style="{StaticResource SectionSummaryStyle}" Text="{Binding RestoreSummary}" />
+                        </DockPanel>
+                    </Border>
+                    <ProgressBar DockPanel.Dock="Top" Style="{StaticResource BusyBarStyle}" IsIndeterminate="{Binding IsRestoreBusy}"
                                  Visibility="{Binding IsRestoreBusy, Converter={StaticResource BoolToVis}}" />
-                    <DataGrid ItemsSource="{Binding RestorePoints}" MaxHeight="200"
+                    <DataGrid ItemsSource="{Binding RestorePoints}" MaxHeight="200" Margin="0,0,0,6"
                               Visibility="{Binding RestorePoints.Count, Converter={StaticResource EmptyToCollapsed}}">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="{loc:Tr CleanupSelectColumn}" Width="60">
+                            <DataGridTemplateColumn Header="{loc:Tr CleanupSelectColumn}" Width="68">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -142,73 +167,78 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="{loc:Tr ColCreated}" Binding="{Binding Created}" Width="160" />
-                            <DataGridTextColumn Header="{loc:Tr ColDescription}" Binding="{Binding Description}" Width="*" />
+                            <DataGridTextColumn Header="{loc:Tr ColCreated}" Binding="{Binding Created}" Width="180" ElementStyle="{StaticResource NumberCellTextStyle}" />
+                            <DataGridTextColumn Header="{loc:Tr ColDescription}" Binding="{Binding Description}" Width="*" ElementStyle="{StaticResource CellTextStyle}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
-            </Border>
+            </ContentControl>
         </Grid>
 
-        <!-- 重复文件 -->
-        <Border Grid.Row="3" Style="{StaticResource TableCardStyle}" Margin="0"
-                Visibility="{Binding Page, Converter={StaticResource EqualsToVis}, ConverterParameter=duplicate}">
+        <!-- Duplicates -->
+        <ContentControl Grid.Row="3" Style="{StaticResource TableCardStyle}"
+                        Visibility="{Binding Page, Converter={StaticResource EqualsToVis}, ConverterParameter=duplicate}">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Top" Margin="14,12,14,8">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Tag="&#xE721;" Content="{loc:Tr QcScanDuplicates}" Command="{Binding ScanDuplicatesCommand}" Margin="0,0,8,0" />
-                        <Button Content="{loc:Tr QcSelectCopies}" Command="{Binding SelectDuplicateCopiesCommand}" Margin="0,0,8,0" />
-                        <Button Style="{StaticResource PrimaryButtonStyle}" Tag="&#xE74D;" Content="{loc:Tr QcDeleteSelected}" Command="{Binding DeleteDuplicatesCommand}" />
-                    </StackPanel>
-                    <ctl:SelectableTextBlock Style="{StaticResource SectionSummaryStyle}" Text="{Binding DuplicateSummary}" />
-                </DockPanel>
-                <ProgressBar DockPanel.Dock="Top" Height="3" Margin="14,0,14,6" IsIndeterminate="{Binding IsDuplicateBusy}"
+                <Border DockPanel.Dock="Top" Style="{StaticResource TableToolbarStyle}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Tag="&#xE721;" Content="{loc:Tr QcScanDuplicates}" Command="{Binding ScanDuplicatesCommand}" Margin="0,0,8,0" />
+                            <Button Content="{loc:Tr QcSelectCopies}" Command="{Binding SelectDuplicateCopiesCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource DangerButtonStyle}" Tag="&#xE74D;" Content="{loc:Tr QcDeleteSelected}" Command="{Binding DeleteDuplicatesCommand}" />
+                        </StackPanel>
+                        <ctl:SelectableTextBlock Style="{StaticResource SectionSummaryStyle}" Text="{Binding DuplicateSummary}" />
+                    </DockPanel>
+                </Border>
+                <ProgressBar DockPanel.Dock="Top" Style="{StaticResource BusyBarStyle}" IsIndeterminate="{Binding IsDuplicateBusy}"
                              Visibility="{Binding IsDuplicateBusy, Converter={StaticResource BoolToVis}}" />
                 <ContentControl Content="{Binding DuplicateRows}" ContentTemplate="{StaticResource SelectableFilesTable}" />
             </DockPanel>
-        </Border>
+        </ContentControl>
 
-        <!-- 大文件: one card per fixed drive; a drive is scanned only after its switch is on -->
+        <!-- Large files: one card per fixed drive; a drive is scanned only after its switch is on -->
         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto"
                       Visibility="{Binding Page, Converter={StaticResource EqualsToVis}, ConverterParameter=large}">
-            <StackPanel>
-                <ctl:SelectableTextBlock Style="{StaticResource MutedLabelStyle}" Margin="2,0,0,10" Text="{Binding LargeThresholdText}" />
+            <StackPanel Margin="0,0,4,0">
+                <DockPanel Margin="2,0,0,12">
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource IconStyle}" FontSize="14" Foreground="{StaticResource TextTertiaryBrush}" Text="&#xE946;" Margin="0,0,8,0" />
+                    <ctl:SelectableTextBlock Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" Text="{Binding LargeThresholdText}" />
+                </DockPanel>
                 <ItemsControl ItemsSource="{Binding Drives}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CardBorderStyle}">
+                            <ContentControl Style="{StaticResource CardStyle}" Padding="0" Margin="0,0,0,16">
                                 <StackPanel>
-                                    <DockPanel>
+                                    <DockPanel Margin="20,16">
                                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
                                                   Content="{loc:Tr QcScanDrive}" IsChecked="{Binding IsEnabled}" />
                                         <ContentControl DockPanel.Dock="Left" Style="{StaticResource MetricIconStyle}" Tag="&#xEDA2;" Margin="0,0,14,0"
                                                         Background="{StaticResource CyanSoftBrush}" Foreground="{StaticResource CyanBrush}" />
-                                        <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
                                             <DockPanel>
-                                                <ctl:SelectableTextBlock DockPanel.Dock="Right" Style="{StaticResource MutedLabelStyle}" Text="{Binding UsageText}" />
-                                                <ctl:SelectableTextBlock FontWeight="SemiBold" FontSize="14.5" Text="{Binding Title}" />
+                                                <ctl:SelectableTextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionStyle}" FontFamily="{StaticResource NumberFont}" Text="{Binding UsageText}" />
+                                                <ctl:SelectableTextBlock FontWeight="SemiBold" FontSize="16" Text="{Binding Title}" />
                                             </DockPanel>
-                                            <ProgressBar Margin="0,8,0,0" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}" Foreground="{StaticResource CyanBrush}" />
+                                            <ProgressBar Margin="0,10,0,0" Maximum="100" ctl:SmoothRange.Target="{Binding UsedPercent}" Foreground="{StaticResource SeriesDiskBrush}" />
                                         </StackPanel>
                                     </DockPanel>
 
-                                    <StackPanel Margin="0,14,0,0" Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVis}}">
-                                        <DockPanel Margin="0,0,0,8">
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                <Button Content="{loc:Tr QcSelectAll}" Command="{Binding SelectAllCommand}" Margin="0,0,8,0" />
-                                                <Button Style="{StaticResource PrimaryButtonStyle}" Tag="&#xE74D;" Content="{loc:Tr QcDeleteSelected}" Command="{Binding DeleteSelectedCommand}" />
-                                            </StackPanel>
-                                            <ctl:SelectableTextBlock Style="{StaticResource SectionSummaryStyle}" Text="{Binding Summary}" />
-                                        </DockPanel>
-                                        <ProgressBar Height="3" Margin="0,0,0,6" IsIndeterminate="{Binding IsBusy}"
-                                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-                                        <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True"
-                                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyToCollapsed}}">
-                                            <ContentControl MaxHeight="320" Content="{Binding Rows}" ContentTemplate="{StaticResource SelectableFilesTable}" />
+                                    <StackPanel Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVis}}">
+                                        <Border Style="{StaticResource TableToolbarStyle}" BorderThickness="0,1,0,1" Padding="20,12">
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                    <Button Content="{loc:Tr QcSelectAll}" Command="{Binding SelectAllCommand}" Margin="0,0,8,0" />
+                                                    <Button Style="{StaticResource DangerButtonStyle}" Tag="&#xE74D;" Content="{loc:Tr QcDeleteSelected}" Command="{Binding DeleteSelectedCommand}" />
+                                                </StackPanel>
+                                                <ctl:SelectableTextBlock Style="{StaticResource SectionSummaryStyle}" Text="{Binding Summary}" />
+                                            </DockPanel>
                                         </Border>
+                                        <ProgressBar Style="{StaticResource BusyBarStyle}" IsIndeterminate="{Binding IsBusy}"
+                                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                                        <ContentControl MaxHeight="320" Margin="0,0,0,6" Content="{Binding Rows}" ContentTemplate="{StaticResource SelectableFilesTable}"
+                                                        Visibility="{Binding Rows.Count, Converter={StaticResource EmptyToCollapsed}}" />
                                     </StackPanel>
                                 </StackPanel>
-                            </Border>
+                            </ContentControl>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

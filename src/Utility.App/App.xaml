@@ -16,6 +16,7 @@
             <ctl:NanToZeroConverter x:Key="NanToZero" />
             <ctl:LocalizedEnumConverter x:Key="LocalizedEnum" />
             <ctl:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
+            <ctl:DiffersToVisibilityConverter x:Key="DiffersToVis" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>
